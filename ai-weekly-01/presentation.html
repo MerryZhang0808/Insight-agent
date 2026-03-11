@@ -1,0 +1,1058 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vibe Coding 的一年：从 Meme 到工程范式</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+--stage-width:1920px;
+--stage-height:1080px;
+--stage-max:1200px;
+--safe:60px;
+--grid:16px;
+--title-max:48px;
+--subtitle-max:22px;
+--card-bg:#2d2d2db3;
+--card-border:#ffffff1f;
+--text-primary:#FFFFFF;
+--text-secondary:#D9D9D9;
+--text-tertiary:#CCCCCC;
+--grid-color:#ffffff08;
+--accent-primary:#00ff88;
+--accent-secondary:#00d084;
+--accent-button:#00cc77;
+--title-size:clamp(28px,4vw,var(--title-max));
+--subtitle-size:clamp(16px,1.6vw,var(--subtitle-max));
+--available-height:calc(var(--stage-max)*9/16 - 2*var(--safe));
+}
+html{scroll-behavior:smooth}
+body{background:#111;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans SC',sans-serif;color:var(--text-primary);overflow-x:hidden}
+.stage{
+width:var(--stage-max);
+height:calc(var(--stage-max)*9/16);
+position:relative;
+margin:80px auto;
+padding:0;
+background:#000;
+border:2px solid #444;
+border-radius:16px;
+overflow:hidden;
+display:none;
+}
+.stage.active{display:block}
+.stage::before{
+content:'';position:absolute;inset:0;
+background-image:linear-gradient(var(--grid-color) 1px,transparent 1px),linear-gradient(90deg,var(--grid-color) 1px,transparent 1px);
+background-size:var(--grid) var(--grid);
+pointer-events:none;z-index:0;
+}
+.stage-inner{
+position:absolute;
+inset:var(--safe);
+z-index:1;
+display:flex;
+flex-direction:column;
+}
+.scene-header{
+height:calc(var(--available-height)*0.2);
+display:flex;
+flex-direction:column;
+justify-content:center;
+flex-shrink:0;
+}
+.scene-header h2{
+font-size:var(--title-size);
+font-weight:700;
+color:var(--text-primary);
+line-height:1.2;
+}
+.scene-header h2 .accent{color:var(--accent-primary)}
+.scene-header p{
+font-size:var(--subtitle-size);
+color:var(--text-secondary);
+margin-top:8px;
+line-height:1.4;
+}
+.content-area{
+height:calc(var(--available-height)*0.75);
+display:flex;
+flex-direction:column;
+gap:20px;
+overflow:hidden;
+}
+.grid-2-layout{display:grid;grid-template-columns:1fr 1fr;gap:20px;height:100%}
+.grid-3-layout{display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px;height:100%}
+.card{
+background:var(--card-bg);
+border:1px solid var(--card-border);
+border-radius:12px;
+padding:24px;
+display:flex;
+flex-direction:column;
+overflow:hidden;
+}
+.card-title{
+font-size:clamp(16px,2vw,20px);
+font-weight:700;
+color:var(--accent-primary);
+margin-bottom:8px;
+}
+.card-subtitle{
+font-size:clamp(12px,1.4vw,15px);
+color:var(--text-secondary);
+margin-bottom:12px;
+font-style:italic;
+}
+.card-body{flex:1;overflow:hidden}
+.card-body ul{list-style:none;padding:0}
+.card-body li{
+font-size:clamp(12px,1.4vw,15px);
+color:var(--text-secondary);
+line-height:1.5;
+margin-bottom:6px;
+padding-left:16px;
+position:relative;
+}
+.card-body li::before{
+content:'';
+position:absolute;
+left:0;top:8px;
+width:6px;height:6px;
+background:var(--accent-primary);
+border-radius:50%;
+}
+.card-body .highlight{color:var(--accent-primary);font-weight:600}
+.card-tags{
+display:flex;
+gap:8px;
+margin-top:auto;
+padding-top:12px;
+flex-wrap:wrap;
+}
+.tag{
+font-size:11px;
+padding:3px 10px;
+border-radius:12px;
+background:rgba(0,255,136,0.1);
+color:var(--accent-primary);
+border:1px solid rgba(0,255,136,0.2);
+white-space:nowrap;
+}
+.blockquote{
+border-left:3px solid var(--accent-primary);
+padding:12px 16px;
+margin:10px 0;
+font-style:italic;
+color:var(--text-secondary);
+font-size:clamp(12px,1.3vw,14px);
+line-height:1.5;
+background:rgba(0,255,136,0.03);
+border-radius:0 8px 8px 0;
+}
+.blockquote .author{
+display:block;
+margin-top:6px;
+color:var(--accent-secondary);
+font-style:normal;
+font-size:12px;
+}
+
+/* Cover styles */
+.cover-center{
+display:flex;
+flex-direction:column;
+justify-content:center;
+align-items:center;
+height:100%;
+text-align:center;
+}
+.cover-center h1{
+font-size:clamp(36px,5vw,56px);
+font-weight:800;
+line-height:1.15;
+margin-bottom:16px;
+}
+.cover-center h1 .accent{color:var(--accent-primary)}
+.cover-center .cover-sub{
+font-size:clamp(16px,2vw,22px);
+color:var(--text-secondary);
+max-width:700px;
+line-height:1.5;
+}
+.cover-center .cover-meta{
+margin-top:32px;
+font-size:14px;
+color:var(--text-tertiary);
+}
+
+/* Timeline */
+.timeline-container{
+display:flex;
+align-items:center;
+height:100%;
+position:relative;
+padding:20px 0;
+}
+.timeline-line{
+position:absolute;
+top:50%;
+left:0;right:0;
+height:2px;
+background:var(--card-border);
+transform:translateY(-1px);
+}
+.timeline-line-fill{
+height:100%;
+width:0;
+background:var(--accent-primary);
+}
+.timeline-nodes{
+display:flex;
+justify-content:space-between;
+width:100%;
+position:relative;
+z-index:2;
+}
+.timeline-node{
+display:flex;
+flex-direction:column;
+align-items:center;
+width:18%;
+text-align:center;
+}
+.timeline-dot{
+width:14px;height:14px;
+border-radius:50%;
+background:var(--accent-primary);
+border:3px solid #000;
+box-shadow:0 0 10px rgba(0,255,136,0.4);
+margin-bottom:12px;
+flex-shrink:0;
+opacity:0;
+}
+.timeline-label{
+font-size:clamp(11px,1.2vw,14px);
+font-weight:700;
+color:var(--accent-primary);
+margin-bottom:4px;
+}
+.timeline-desc{
+font-size:clamp(10px,1.1vw,13px);
+color:var(--text-secondary);
+line-height:1.4;
+display:-webkit-box;
+-webkit-line-clamp:3;
+-webkit-box-orient:vertical;
+overflow:hidden;
+}
+
+/* DataFirst */
+.data-grid{
+display:grid;
+grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+gap:16px;
+margin-bottom:16px;
+}
+.data-card{
+background:var(--card-bg);
+border:1px solid var(--card-border);
+border-radius:12px;
+padding:20px;
+text-align:center;
+}
+.data-value{
+font-size:clamp(28px,3.5vw,42px);
+font-weight:800;
+color:var(--accent-primary);
+line-height:1;
+margin-bottom:4px;
+}
+.data-value.danger{color:#ff4444}
+.data-label{
+font-size:clamp(11px,1.2vw,13px);
+color:var(--text-secondary);
+line-height:1.3;
+}
+.data-conclusion{
+background:var(--card-bg);
+border:1px solid var(--card-border);
+border-radius:12px;
+padding:16px 20px;
+font-size:clamp(13px,1.4vw,16px);
+color:var(--text-secondary);
+line-height:1.6;
+}
+.data-conclusion .highlight{color:var(--accent-primary);font-weight:600}
+
+/* Chart */
+.chart-container{
+background:var(--card-bg);
+border:1px solid var(--card-border);
+border-radius:12px;
+padding:20px;
+height:100%;
+display:flex;
+flex-direction:column;
+}
+.chart-box{flex:1;min-height:0}
+.chart-note{
+font-size:clamp(12px,1.3vw,14px);
+color:var(--text-secondary);
+line-height:1.5;
+padding-top:12px;
+border-top:1px solid var(--card-border);
+margin-top:12px;
+}
+
+/* Ending */
+.ending-center{
+display:flex;
+flex-direction:column;
+justify-content:center;
+align-items:center;
+height:100%;
+text-align:center;
+padding:0 40px;
+}
+.ending-quote{
+font-size:clamp(18px,2.6vw,32px);
+font-weight:700;
+line-height:1.6;
+color:var(--text-primary);
+max-width:900px;
+margin-bottom:32px;
+}
+.ending-points{
+list-style:none;
+padding:0;
+margin-bottom:32px;
+}
+.ending-points li{
+font-size:clamp(14px,1.6vw,18px);
+color:var(--text-secondary);
+line-height:1.8;
+margin-bottom:4px;
+}
+.ending-points li .accent{color:var(--accent-primary);font-weight:600}
+.ending-coda{
+font-size:clamp(16px,2vw,24px);
+color:var(--accent-primary);
+font-weight:600;
+margin-top:16px;
+}
+
+/* Full quote banner */
+.full-quote{
+background:var(--card-bg);
+border:1px solid var(--card-border);
+border-radius:12px;
+padding:20px 28px;
+margin-bottom:16px;
+text-align:center;
+}
+.full-quote p{
+font-size:clamp(14px,1.6vw,18px);
+color:var(--text-primary);
+font-style:italic;
+line-height:1.5;
+}
+.full-quote .author{
+color:var(--accent-secondary);
+font-size:13px;
+font-style:normal;
+margin-top:6px;
+}
+
+/* Card bottom note */
+.card-note{
+font-size:clamp(10px,1.1vw,12px);
+color:var(--text-tertiary);
+margin-top:auto;
+padding-top:8px;
+border-top:1px solid var(--card-border);
+}
+
+/* Navigation */
+.nav-container{
+position:fixed;
+bottom:20px;
+left:50%;
+transform:translateX(-50%);
+display:flex;
+align-items:center;
+gap:12px;
+background:rgba(0,0,0,0.9);
+border:1px solid #444;
+border-radius:12px;
+padding:8px 16px;
+z-index:9999;
+}
+.nav-btn{
+width:40px;height:40px;
+border-radius:8px;
+border:1px solid #555;
+background:transparent;
+color:var(--text-primary);
+font-size:18px;
+cursor:pointer;
+display:flex;align-items:center;justify-content:center;
+transition:all 0.2s;
+}
+.nav-btn:hover{background:var(--accent-button);color:#000;border-color:var(--accent-button)}
+.nav-btn:disabled{opacity:0.3;cursor:not-allowed}
+.nav-btn:disabled:hover{background:transparent;color:var(--text-primary);border-color:#555}
+.nav-counter{
+font-size:14px;
+color:var(--text-secondary);
+min-width:50px;
+text-align:center;
+font-variant-numeric:tabular-nums;
+}
+.nav-pdf{
+padding:6px 14px;
+border-radius:8px;
+border:1px solid var(--accent-primary);
+background:transparent;
+color:var(--accent-primary);
+font-size:13px;
+cursor:pointer;
+transition:all 0.2s;
+margin-left:8px;
+}
+.nav-pdf:hover{background:var(--accent-primary);color:#000}
+</style>
+</head>
+<body>
+
+<!-- S1: Cover -->
+<div class="stage" id="s1" data-scene="1">
+<div class="stage-inner">
+<div class="cover-center">
+<h1><span class="accent">Vibe Coding</span> 的一年</h1>
+<p class="cover-sub">从 Meme 到工程范式，从狂欢到清醒</p>
+<p class="cover-meta">一个概念从诞生到"过时"只用了 12 个月，但它引发的技术演化才刚刚开始。</p>
+</div>
+</div>
+</div>
+
+<!-- S2: 12 Months -->
+<div class="stage" id="s2" data-scene="2">
+<div class="stage-inner">
+<div class="scene-header">
+<h2>12 个月，一个概念的<span class="accent">生死</span></h2>
+</div>
+<div class="content-area">
+<div class="grid-2-layout">
+<div class="card" data-anim="card">
+<div class="card-title">2025.02 — 诞生</div>
+<div class="card-body">
+<div class="blockquote">"There's a new kind of coding I call 'vibe coding', where you fully give in to the vibes..."<span class="author">— Andrej Karpathy</span></div>
+<ul>
+<li>Collins Dictionary <span class="highlight">年度词汇</span></li>
+<li>Merriam-Webster <span class="highlight">一个月内</span>收录</li>
+<li>从 Twitter meme 到文化现象</li>
+</ul>
+</div>
+<div class="card-tags"><span class="tag">Origin</span><span class="tag">2025</span></div>
+</div>
+<div class="card" data-anim="card">
+<div class="card-title">2026.02 — "过时"</div>
+<div class="card-body">
+<div class="blockquote">"Vibe coding is a slur."<span class="author">— Peter Steinberger</span></div>
+<ul>
+<li>Karpathy 自己宣布<span class="highlight">已经过时</span></li>
+<li>提出新范式：<span class="highlight">Agentic Engineering</span></li>
+<li>概念完成完整生命周期</li>
+</ul>
+</div>
+<div class="card-tags"><span class="tag">Evolution</span><span class="tag">2026</span></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+
+<!-- S3: Peter Timeline -->
+<div class="stage" id="s3" data-scene="3">
+<div class="stage-inner">
+<div class="scene-header">
+<h2>Peter Steinberger：<span class="accent">Burnout to Builder</span></h2>
+</div>
+<div class="content-area">
+<div class="timeline-container">
+<div class="timeline-line"><div class="timeline-line-fill"></div></div>
+<div class="timeline-nodes">
+<div class="timeline-node">
+<div class="timeline-dot"></div>
+<div class="timeline-label">2011</div>
+<div class="timeline-desc">PSPDFKit 诞生<br>"闲着没事"做的 PDF SDK</div>
+</div>
+<div class="timeline-node">
+<div class="timeline-dot"></div>
+<div class="timeline-label">2023</div>
+<div class="timeline-desc">约 1 亿欧元出售<br>13 年自筹资金，零融资</div>
+</div>
+<div class="timeline-node">
+<div class="timeline-dot"></div>
+<div class="timeline-label">Burnout</div>
+<div class="timeline-desc">"Profound sense of emptiness"<br>单程票去马德里</div>
+</div>
+<div class="timeline-node">
+<div class="timeline-dot"></div>
+<div class="timeline-label">2024</div>
+<div class="timeline-desc">AI 重燃创造热情<br>44 个 AI 项目</div>
+</div>
+<div class="timeline-node">
+<div class="timeline-dot"></div>
+<div class="timeline-label">2025</div>
+<div class="timeline-desc">"I was annoyed it didn't exist, so I prompted it into existence."</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+
+<!-- S4: OpenClaw Architecture -->
+<div class="stage" id="s4" data-scene="4">
+<div class="stage-inner">
+<div class="scene-header">
+<h2>OpenClaw 架构：<span class="accent">不是 Chatbot Wrapper</span></h2>
+<p>"An operating system for AI agents" — 这不是营销话术</p>
+</div>
+<div class="content-area">
+<div class="grid-3-layout">
+<div class="card" data-anim="card">
+<div class="card-title">Hub-and-Spoke Gateway</div>
+<div class="card-body">
+<ul>
+<li>单一 Gateway 作为<span class="highlight">控制面</span></li>
+<li>连接 WhatsApp / Telegram / Discord / Signal / iMessage</li>
+<li>所有指令汇聚到同一个 agent 大脑</li>
+</ul>
+</div>
+<div class="card-tags"><span class="tag">Gateway</span><span class="tag">Unified</span></div>
+</div>
+<div class="card" data-anim="card">
+<div class="card-title">Lane Queue 串行执行</div>
+<div class="card-body">
+<ul>
+<li><span class="highlight">默认串行</span>处理，防竞态条件</li>
+<li>一个 agent 操作资源时，另一个不可同时介入</li>
+<li>串行不是性能妥协，是<span class="highlight">安全边界</span></li>
+</ul>
+</div>
+<div class="card-tags"><span class="tag">Queue</span><span class="tag">Safety</span></div>
+</div>
+<div class="card" data-anim="card">
+<div class="card-title">Semantic Snapshot</div>
+<div class="card-body">
+<ul>
+<li>解析 <span class="highlight">accessibility tree</span>，非截图</li>
+<li>提取语义结构而非像素</li>
+<li>Token 成本大幅降低，准确性更高</li>
+</ul>
+</div>
+<div class="card-tags"><span class="tag">Semantic</span><span class="tag">Efficient</span></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+
+<!-- S5: Memory & Self-modification -->
+<div class="stage" id="s5" data-scene="5">
+<div class="stage-inner">
+<div class="scene-header">
+<h2>双系统 Memory 与<span class="accent">自修改能力</span></h2>
+</div>
+<div class="content-area">
+<div class="grid-2-layout">
+<div class="card" data-anim="card">
+<div class="card-title">双系统 Memory</div>
+<div class="card-body">
+<ul>
+<li><span class="highlight">JSONL Transcript</span> = 事实审计（发生了什么）</li>
+<li><span class="highlight">Markdown Memory</span> = 知识提炼（学到了什么）</li>
+<li>对应人类记忆中 episodic memory vs semantic memory</li>
+</ul>
+</div>
+<div class="card-tags"><span class="tag">Episodic</span><span class="tag">Semantic</span><span class="tag">Memory</span></div>
+</div>
+<div class="card" data-anim="card">
+<div class="card-title">自修改能力</div>
+<div class="card-body">
+<ul>
+<li>Agent 可在 prompt 下<span class="highlight">重写自己的源码</span></li>
+<li>最危险也最强大的特性</li>
+<li>强大与风险的<span class="highlight">根本悖论</span></li>
+</ul>
+<div class="blockquote">Agent 越强大、越自主，它能为你做的事越多；同时，它被攻击后能造成的损害也越大。</div>
+</div>
+<div class="card-tags"><span class="tag">Self-Modify</span><span class="tag">Paradox</span></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+
+<!-- S6: Growth Chart -->
+<div class="stage" id="s6" data-scene="6">
+<div class="stage-inner">
+<div class="scene-header">
+<h2>增长奇迹：<span class="accent">OpenClaw vs React</span></h2>
+</div>
+<div class="content-area">
+<div class="chart-container">
+<div class="chart-box" id="growth-chart"></div>
+<div class="chart-note">React 花了十多年达到的数字，OpenClaw 用了<span class="highlight">不到两个月</span>。开发者社区已准备好接受一个不只是"帮你写代码"、而是"帮你活着"的 AI 基础设施。</div>
+</div>
+</div>
+</div>
+</div>
+
+<!-- S7: Pi SDK -->
+<div class="stage" id="s7" data-scene="7">
+<div class="stage-inner">
+<div class="scene-header">
+<h2>Pi SDK：<span class="accent">4 个工具</span>的极简哲学</h2>
+<p>"What you leave out matters more than what you put in." — Armin Ronacher</p>
+</div>
+<div class="content-area">
+<div class="grid-2-layout">
+<div class="card" data-anim="card">
+<div class="card-title">Pi 的全部工具</div>
+<div class="card-body">
+<ul>
+<li><span class="highlight">read</span> / <span class="highlight">write</span> / <span class="highlight">edit</span> / <span class="highlight">bash</span> — 就这四个</li>
+<li>System prompt < <span class="highlight">1,000 tokens</span></li>
+<li>247,000 stars 项目的核心引擎</li>
+<li>约束产生创造力：给最基础的原语，让模型自己组合</li>
+</ul>
+</div>
+<div class="card-tags"><span class="tag">Minimal</span><span class="tag">4 Tools</span></div>
+</div>
+<div class="card" data-anim="card">
+<div class="card-title">vs MCP 协议膨胀</div>
+<div class="card-body">
+<ul>
+<li>MCP = 越来越多工具 + 复杂 schema + 长 prompt</li>
+<li>Pi <span class="highlight">不支持 MCP</span>（刻意选择）</li>
+<li><span class="highlight">bash 就是万能接口</span>：CLI / API / 脚本全覆盖</li>
+<li>在 bash 之上搭协议 = 抽象泄漏，不是抽象提升</li>
+</ul>
+</div>
+<div class="card-tags"><span class="tag">Anti-MCP</span><span class="tag">Constraint</span></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+
+<!-- S8: Productivity Data -->
+<div class="stage" id="s8" data-scene="8">
+<div class="stage-inner">
+<div class="scene-header">
+<h2>"我不读代码"——<span class="accent">新验证范式</span></h2>
+</div>
+<div class="content-area">
+<div class="data-grid">
+<div class="data-card" data-anim="data">
+<div class="data-value" data-count="6600">0</div>
+<div class="data-label">commits / 月</div>
+</div>
+<div class="data-card" data-anim="data">
+<div class="data-value" data-count="600">0</div>
+<div class="data-label">commits / 天（峰值）</div>
+</div>
+<div class="data-card" data-anim="data">
+<div class="data-value">5-10</div>
+<div class="data-label">并行 AI Agent</div>
+</div>
+<div class="data-card" data-anim="data">
+<div class="data-value">$1,100</div>
+<div class="data-label">月 AI 工具花费</div>
+</div>
+<div class="data-card" data-anim="data">
+<div class="data-value">10-20x</div>
+<div class="data-label">生产力提升</div>
+</div>
+</div>
+<div class="data-conclusion">
+<span class="highlight">审核 prompt 比审核 code 更高效</span> — prompt 是人类语言，10 秒判断方向对不对；审核几百行代码需要几十分钟。验证瓶颈正在取代编写瓶颈。
+</div>
+</div>
+</div>
+</div>
+
+<!-- S9: Three Pillars -->
+<div class="stage" id="s9" data-scene="9">
+<div class="stage-inner">
+<div class="scene-header">
+<h2>验证方法论<span class="accent">三支柱</span></h2>
+</div>
+<div class="content-area">
+<div class="grid-3-layout">
+<div class="card" data-anim="card">
+<div class="card-title">Blast Radius Management</div>
+<div class="card-body">
+<ul>
+<li>任务拆到<span class="highlight">尽可能小</span></li>
+<li>每个 agent 只负责一小块改动</li>
+<li>3 行代码出问题？<span class="highlight">git revert</span> 就行</li>
+</ul>
+</div>
+<div class="card-tags"><span class="tag">Isolation</span><span class="tag">Control</span></div>
+</div>
+<div class="card" data-anim="card">
+<div class="card-title">Atomic Commits</div>
+<div class="card-body">
+<ul>
+<li>每个 agent 自动创建<span class="highlight">粒度化 commit</span></li>
+<li>版本历史干净、可追溯</li>
+<li>每个有意义的改动<span class="highlight">自成一体</span></li>
+</ul>
+</div>
+<div class="card-tags"><span class="tag">Atomic</span><span class="tag">Traceable</span></div>
+</div>
+<div class="card" data-anim="card">
+<div class="card-title">闭环验证</div>
+<div class="card-body">
+<ul>
+<li>Agent 自己<span class="highlight">编译、lint、测试、验证</span></li>
+<li>失败自动修复，人类只审核 diff</li>
+<li>"不读代码" ≠ "不管代码"</li>
+</ul>
+</div>
+<div class="card-tags"><span class="tag">Closed-Loop</span><span class="tag">Verify</span></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+
+<!-- S10: Security -->
+<div class="stage" id="s10" data-scene="10">
+<div class="stage-inner">
+<div class="scene-header">
+<h2>安全：Agent 时代的<span class="accent" style="color:#ff4444">阿喀琉斯之踵</span></h2>
+</div>
+<div class="content-area">
+<div class="full-quote">
+<p>"From a security perspective, OpenClaw is an absolute nightmare."</p>
+<span class="author">— Cisco Security Blog, 2026.02</span>
+</div>
+<div class="data-grid">
+<div class="data-card" data-anim="data">
+<div class="data-value danger" data-count="7.7" data-suffix="%" data-decimal="1">0</div>
+<div class="data-label">ClawHub Skills 恶意率<br>(820+ / 10,700+)</div>
+</div>
+<div class="data-card" data-anim="data">
+<div class="data-value danger" data-count="45" data-suffix="%">0</div>
+<div class="data-label">AI 代码无法通过<br>基本安全测试</div>
+</div>
+<div class="data-card" data-anim="data">
+<div class="data-value danger">2.74x</div>
+<div class="data-label">AI 代码漏洞率<br>vs 人工代码</div>
+</div>
+<div class="data-card" data-anim="data">
+<div class="data-value danger" data-count="75" data-suffix="%">0</div>
+<div class="data-label">更高的逻辑错误<br>概率</div>
+</div>
+</div>
+<div class="data-conclusion">
+安全基础设施的建设<span class="highlight" style="color:#ff4444">远远落后于</span> agent 能力的膨胀。不是停止使用，而是需要比"先 ship 再说"更成熟的安全范式。
+</div>
+</div>
+</div>
+</div>
+
+<!-- S11: Three Paths -->
+<div class="stage" id="s11" data-scene="11">
+<div class="stage-inner">
+<div class="scene-header">
+<h2><span class="accent">三条路径</span>分化</h2>
+<p>AI 编程不再是一条路，而是分化成了三条清晰的路径</p>
+</div>
+<div class="content-area">
+<div class="grid-3-layout">
+<div class="card" data-anim="card">
+<div class="card-title">Vibe Coding</div>
+<div class="card-subtitle">面向非程序员的快速原型</div>
+<div class="card-body">
+<ul>
+<li>自然语言描述需求</li>
+<li>基于"<span class="highlight">能不能跑</span>"评估</li>
+<li>适合原型和个人项目</li>
+</ul>
+</div>
+<div class="card-note">核心技能：描述需求、判断可用性</div>
+<div class="card-tags"><span class="tag">Prototype</span><span class="tag">Low-code</span></div>
+</div>
+<div class="card" data-anim="card" style="border-color:var(--accent-primary)">
+<div class="card-title">Vibe Engineering</div>
+<div class="card-subtitle">Simon Willison 的中间地带</div>
+<div class="card-body">
+<ul>
+<li>AI 生成 + <span class="highlight">人类审核</span></li>
+<li>保持工程纪律</li>
+<li><span class="highlight">84%</span> 开发者的实际状态</li>
+</ul>
+</div>
+<div class="card-note">核心技能：审核代码、设计测试、理解架构</div>
+<div class="card-tags"><span class="tag">Hybrid</span><span class="tag">Discipline</span></div>
+</div>
+<div class="card" data-anim="card">
+<div class="card-title">Agentic Engineering</div>
+<div class="card-subtitle">Karpathy 2.0</div>
+<div class="card-body">
+<ul>
+<li><span class="highlight">编排 agent 团队</span></li>
+<li>reason &rarr; act &rarr; observe 循环</li>
+<li>99% 时间不直接写代码</li>
+</ul>
+</div>
+<div class="card-note">核心技能：编排策略、验证设计、blast radius</div>
+<div class="card-tags"><span class="tag">Orchestration</span><span class="tag">Future</span></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+
+<!-- S12: Ending -->
+<div class="stage" id="s12" data-scene="12">
+<div class="stage-inner">
+<div class="ending-center">
+<div class="ending-quote">
+生成代码不难，<span class="accent">验证代码</span>才难<br>
+使用 agent 不难，<span class="accent">约束 agent</span> 才难<br>
+让 AI 做更多事不难，确保它做的是<span class="accent">对的事</span>才难
+</div>
+<ul class="ending-points">
+<li>Pi SDK 选择 <span class="accent">4 个工具</span>而非 40 个</li>
+<li>Peter 从一堆 MCP 工具精简到<span class="accent">最小工具链</span></li>
+<li>从 more 到 less 的认知转变，比任何新模型的发布都更有意义</li>
+</ul>
+<div class="ending-coda">然后只做那些。</div>
+</div>
+</div>
+</div>
+
+<!-- Navigation -->
+<div class="nav-container">
+<button class="nav-btn" id="prev-btn" aria-label="Previous slide">&#8592;</button>
+<span class="nav-counter"><span id="current-num">1</span> / <span id="total-num">12</span></span>
+<button class="nav-btn" id="next-btn" aria-label="Next slide">&#8594;</button>
+<button class="nav-pdf" id="pdf-btn">PDF</button>
+</div>
+
+<script>
+(function(){
+const stages=document.querySelectorAll('.stage');
+const totalSlides=stages.length;
+let current=0;
+const prevBtn=document.getElementById('prev-btn');
+const nextBtn=document.getElementById('next-btn');
+const currentNum=document.getElementById('current-num');
+const totalNum=document.getElementById('total-num');
+totalNum.textContent=totalSlides;
+
+function showSlide(idx){
+stages.forEach((s,i)=>{
+s.classList.toggle('active',i===idx);
+});
+current=idx;
+currentNum.textContent=idx+1;
+prevBtn.disabled=idx===0;
+nextBtn.disabled=idx===totalSlides-1;
+animateSlide(stages[idx]);
+}
+
+function animateSlide(stage){
+const sceneId=stage.id;
+try{
+// Header animation
+const header=stage.querySelector('.scene-header');
+if(header){
+gsap.fromTo(header,{opacity:0,y:-20},{opacity:1,y:0,duration:0.6,ease:'power2.out'});
+}
+// Cover animation
+const cover=stage.querySelector('.cover-center');
+if(cover){
+const h1=cover.querySelector('h1');
+const sub=cover.querySelector('.cover-sub');
+const meta=cover.querySelector('.cover-meta');
+const tl=gsap.timeline();
+if(h1)tl.fromTo(h1,{opacity:0,y:30},{opacity:1,y:0,duration:0.8,ease:'power2.out'});
+if(sub)tl.fromTo(sub,{opacity:0,y:20},{opacity:1,y:0,duration:0.6,ease:'power2.out'},'-=0.3');
+if(meta)tl.fromTo(meta,{opacity:0},{opacity:1,duration:0.5},'-=0.2');
+}
+// Ending animation
+const ending=stage.querySelector('.ending-center');
+if(ending){
+const quote=ending.querySelector('.ending-quote');
+const points=ending.querySelectorAll('.ending-points li');
+const coda=ending.querySelector('.ending-coda');
+const tl=gsap.timeline();
+if(quote)tl.fromTo(quote,{opacity:0,y:20},{opacity:1,y:0,duration:0.8,ease:'power2.out'});
+points.forEach((p,i)=>{
+tl.fromTo(p,{opacity:0,x:-20},{opacity:1,x:0,duration:0.4,ease:'power2.out'},'-=0.15');
+});
+if(coda)tl.fromTo(coda,{opacity:0,scale:0.9},{opacity:1,scale:1,duration:0.6,ease:'back.out(1.4)'},'-=0.1');
+}
+// Cards animation
+const cards=stage.querySelectorAll('[data-anim="card"]');
+if(cards.length){
+gsap.fromTo(cards,{opacity:0,y:30,scale:0.95},{opacity:1,y:0,scale:1,duration:0.5,stagger:0.12,ease:'power2.out',delay:0.3});
+}
+// Data cards
+const dataCards=stage.querySelectorAll('[data-anim="data"]');
+if(dataCards.length){
+gsap.fromTo(dataCards,{opacity:0,y:20},{opacity:1,y:0,duration:0.4,stagger:0.1,ease:'power2.out',delay:0.3,onComplete:function(){
+animateCounters(stage);
+}});
+}
+// Full quote
+const fq=stage.querySelector('.full-quote');
+if(fq){
+gsap.fromTo(fq,{opacity:0,y:-10},{opacity:1,y:0,duration:0.5,ease:'power2.out',delay:0.2});
+}
+// Data conclusion
+const dc=stage.querySelector('.data-conclusion');
+if(dc){
+gsap.fromTo(dc,{opacity:0,y:10},{opacity:1,y:0,duration:0.5,ease:'power2.out',delay:0.8});
+}
+// Timeline
+if(sceneId==='s3'){
+animateTimeline(stage);
+}
+// Chart
+if(sceneId==='s6'){
+setTimeout(()=>initChart(),400);
+}
+}catch(e){console.warn('Animation error:',e)}
+}
+
+function animateCounters(stage){
+const vals=stage.querySelectorAll('.data-value[data-count]');
+vals.forEach(el=>{
+const target=parseFloat(el.getAttribute('data-count'));
+const suffix=el.getAttribute('data-suffix')||'';
+const decimal=parseInt(el.getAttribute('data-decimal'))||0;
+const obj={val:0};
+gsap.to(obj,{val:target,duration:1.2,ease:'power2.out',onUpdate:function(){
+el.textContent=decimal>0?obj.val.toFixed(decimal)+suffix:Math.round(obj.val).toLocaleString()+suffix;
+}});
+});
+}
+
+function animateTimeline(stage){
+const dots=stage.querySelectorAll('.timeline-dot');
+const fill=stage.querySelector('.timeline-line-fill');
+const tl=gsap.timeline({delay:0.4});
+tl.to(fill,{width:'100%',duration:1.5,ease:'power2.inOut'});
+dots.forEach((d,i)=>{
+tl.to(d,{opacity:1,scale:1,duration:0.3,ease:'back.out(2)'},0.3*i+0.3);
+});
+}
+
+let chartInited=false;
+function initChart(){
+if(chartInited)return;
+const el=document.getElementById('growth-chart');
+if(!el)return;
+chartInited=true;
+const chart=echarts.init(el,null,{renderer:'canvas'});
+const option={
+backgroundColor:'transparent',
+tooltip:{trigger:'axis',backgroundColor:'#1a1a1a',borderColor:'#333',textStyle:{color:'#fff',fontSize:12}},
+legend:{data:['OpenClaw','React'],textStyle:{color:'#999',fontSize:12},top:10},
+grid:{top:50,right:30,bottom:40,left:60,containLabel:false},
+xAxis:{type:'category',data:['Day 1','Day 3','Week 1','Week 2','Month 1','Month 2','Year 1','Year 5','Year 10+'],axisLine:{lineStyle:{color:'#333'}},axisLabel:{color:'#999',fontSize:11},splitLine:{show:false}},
+yAxis:{type:'value',name:'GitHub Stars (K)',nameTextStyle:{color:'#999',fontSize:11},axisLine:{lineStyle:{color:'#333'}},axisLabel:{color:'#999',fontSize:11,formatter:function(v){return v/1000+'K'}},splitLine:{lineStyle:{color:'#ffffff08'}}},
+series:[
+{name:'OpenClaw',type:'line',smooth:true,symbol:'circle',symbolSize:8,
+lineStyle:{color:'#00ff88',width:3},
+itemStyle:{color:'#00ff88',borderWidth:2},
+areaStyle:{color:new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:'rgba(0,255,136,0.25)'},{offset:1,color:'rgba(0,255,136,0)'}])},
+data:[5000,60000,100000,190000,220000,250000,null,null,null],
+animationDuration:2000,animationEasing:'cubicOut'},
+{name:'React',type:'line',smooth:true,symbol:'circle',symbolSize:6,
+lineStyle:{color:'#3b82f6',width:2,type:'dashed'},
+itemStyle:{color:'#3b82f6',borderWidth:2},
+data:[null,null,null,null,null,null,50000,120000,230000],
+animationDuration:2000,animationDelay:500,animationEasing:'cubicOut'}
+]
+};
+chart.setOption(option);
+new ResizeObserver(()=>chart.resize()).observe(el);
+}
+
+// Keyboard nav
+document.addEventListener('keydown',e=>{
+if(e.key==='ArrowRight'||e.key==='ArrowDown'||e.key===' '){
+e.preventDefault();
+if(current<totalSlides-1)showSlide(current+1);
+}else if(e.key==='ArrowLeft'||e.key==='ArrowUp'){
+e.preventDefault();
+if(current>0)showSlide(current-1);
+}
+});
+prevBtn.addEventListener('click',()=>{if(current>0)showSlide(current-1)});
+nextBtn.addEventListener('click',()=>{if(current<totalSlides-1)showSlide(current+1)});
+
+// Touch
+let touchStartX=0;
+document.addEventListener('touchstart',e=>{touchStartX=e.changedTouches[0].screenX},{passive:true});
+document.addEventListener('touchend',e=>{
+const diff=e.changedTouches[0].screenX-touchStartX;
+if(Math.abs(diff)>50){
+if(diff<0&&current<totalSlides-1)showSlide(current+1);
+if(diff>0&&current>0)showSlide(current-1);
+}
+},{passive:true});
+
+// PDF export
+document.getElementById('pdf-btn').addEventListener('click',async()=>{
+const btn=document.getElementById('pdf-btn');
+btn.textContent='Exporting...';btn.disabled=true;
+const {jsPDF}=window.jspdf;
+const pdf=new jsPDF({orientation:'landscape',unit:'px',format:[1920,1080]});
+const origActive=current;
+for(let i=0;i<totalSlides;i++){
+stages.forEach((s,j)=>s.classList.toggle('active',j===i));
+// Reset animations for static render
+const allEls=stages[i].querySelectorAll('*');
+allEls.forEach(el=>{el.style.opacity='1';el.style.transform='none'});
+await new Promise(r=>setTimeout(r,300));
+try{
+const canvas=await html2canvas(stages[i],{
+backgroundColor:'#000000',
+scale:2,
+useCORS:true,
+logging:false,
+width:1200,height:675
+});
+const imgData=canvas.toDataURL('image/jpeg',0.92);
+if(i>0)pdf.addPage([1920,1080],'landscape');
+pdf.addImage(imgData,'JPEG',0,0,1920,1080);
+}catch(err){console.warn('PDF page error:',err)}
+}
+pdf.save('Vibe-Coding-Presentation.pdf');
+showSlide(origActive);
+btn.textContent='PDF';btn.disabled=false;
+});
+
+// Init
+showSlide(0);
+})();
+</script>
+</body>
+</html>
