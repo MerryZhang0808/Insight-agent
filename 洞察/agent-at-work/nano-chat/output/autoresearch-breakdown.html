@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Karpathy autoresearch 方法论拆解</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0a0a;
+    --surface: #111;
+    --surface2: #161616;
+    --green: #00ff88;
+    --green-dim: #00cc6a;
+    --green-faint: rgba(0,255,136,0.08);
+    --green-border: rgba(0,255,136,0.2);
+    --white: #f0f0f0;
+    --gray: #888;
+    --gray-dim: #444;
+    --red: #ff4d4d;
+    --yellow: #ffd166;
+    --font: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+    --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  }
+
+  html, body {
+    background: var(--bg);
+    color: var(--white);
+    font-family: var(--sans);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── PAGE LAYOUT ── */
+  .page {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 32px 40px 48px;
+  }
+
+  /* ── HEADER ── */
+  .header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 28px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--green-border);
+  }
+
+  .title-block h1 {
+    font-family: var(--font);
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--green);
+    letter-spacing: -0.5px;
+    margin-bottom: 6px;
+  }
+
+  .title-block .subtitle {
+    font-size: 12px;
+    color: var(--gray);
+    letter-spacing: 0.5px;
+  }
+
+  .essence-box {
+    max-width: 520px;
+    background: var(--green-faint);
+    border: 1px solid var(--green-border);
+    border-radius: 6px;
+    padding: 12px 18px;
+    text-align: right;
+  }
+
+  .essence-box .label {
+    font-family: var(--font);
+    font-size: 10px;
+    color: var(--green);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  .essence-box .text {
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--white);
+  }
+
+  .essence-box .text em {
+    color: var(--green);
+    font-style: normal;
+    font-weight: 600;
+  }
+
+  /* ── MAIN GRID ── */
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    grid-template-rows: auto auto;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+
+  /* ── CARDS ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid #222;
+    border-radius: 8px;
+    padding: 18px 20px;
+  }
+
+  .card:hover {
+    border-color: var(--green-border);
+    transition: border-color 0.2s;
+  }
+
+  .card-title {
+    font-family: var(--font);
+    font-size: 10px;
+    color: var(--green);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .card-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--green-border);
+  }
+
+  /* ── LAYERS (col 1, span 2 rows) ── */
+  .card-layers {
+    grid-column: 1;
+    grid-row: 1 / 3;
+  }
+
+  .layer {
+    margin-bottom: 16px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid #1e1e1e;
+  }
+
+  .layer:last-child {
+    margin-bottom: 0;
+    padding-bottom: 0;
+    border-bottom: none;
+  }
+
+  .layer-tag {
+    display: inline-block;
+    font-family: var(--font);
+    font-size: 10px;
+    background: var(--green-faint);
+    color: var(--green);
+    border: 1px solid var(--green-border);
+    border-radius: 3px;
+    padding: 2px 8px;
+    margin-bottom: 8px;
+  }
+
+  .layer-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--white);
+    margin-bottom: 8px;
+  }
+
+  .layer-steps {
+    list-style: none;
+  }
+
+  .layer-steps li {
+    font-size: 12px;
+    color: var(--gray);
+    line-height: 1.7;
+    padding-left: 14px;
+    position: relative;
+  }
+
+  .layer-steps li::before {
+    content: '→';
+    position: absolute;
+    left: 0;
+    color: var(--green-dim);
+    font-size: 10px;
+    top: 2px;
+  }
+
+  .layer-steps li strong {
+    color: var(--white);
+    font-weight: 500;
+  }
+
+  .loop-badge {
+    display: inline-block;
+    background: rgba(255,77,77,0.1);
+    border: 1px solid rgba(255,77,77,0.3);
+    color: var(--red);
+    font-family: var(--font);
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 3px;
+    margin-top: 6px;
+  }
+
+  /* ── DIVISION TABLE (col 2, row 1) ── */
+  .card-division {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .division-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+
+  .division-table th {
+    font-family: var(--font);
+    font-size: 10px;
+    font-weight: 600;
+    text-align: left;
+    padding: 6px 10px;
+    border-bottom: 1px solid #222;
+    color: var(--gray);
+    letter-spacing: 0.5px;
+  }
+
+  .division-table th:first-child { color: var(--yellow); }
+  .division-table th:last-child { color: var(--green); }
+
+  .division-table td {
+    padding: 7px 10px;
+    vertical-align: top;
+    border-bottom: 1px solid #1a1a1a;
+    line-height: 1.5;
+    color: var(--gray);
+  }
+
+  .division-table tr:last-child td { border-bottom: none; }
+
+  .division-insight {
+    margin-top: 12px;
+    padding: 8px 12px;
+    background: var(--green-faint);
+    border-left: 2px solid var(--green);
+    border-radius: 0 4px 4px 0;
+    font-size: 11px;
+    color: var(--white);
+    line-height: 1.6;
+  }
+
+  /* ── DECISIONS (col 3, span 2 rows) ── */
+  .card-decisions {
+    grid-column: 3;
+    grid-row: 1 / 3;
+  }
+
+  .decision {
+    margin-bottom: 14px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid #1e1e1e;
+  }
+
+  .decision:last-child {
+    margin-bottom: 0;
+    padding-bottom: 0;
+    border-bottom: none;
+  }
+
+  .decision-num {
+    font-family: var(--font);
+    font-size: 10px;
+    color: var(--green);
+    margin-bottom: 4px;
+  }
+
+  .decision-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--white);
+    margin-bottom: 5px;
+  }
+
+  .decision-body {
+    font-size: 11.5px;
+    color: var(--gray);
+    line-height: 1.65;
+  }
+
+  .decision-body code {
+    font-family: var(--font);
+    font-size: 10.5px;
+    color: var(--green-dim);
+    background: rgba(0,204,106,0.07);
+    padding: 1px 5px;
+    border-radius: 3px;
+  }
+
+  .decision-body .highlight {
+    color: var(--white);
+    font-weight: 500;
+  }
+
+  /* ── TIME SPLIT (col 2, row 2) ── */
+  .card-time {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  .time-row {
+    margin-bottom: 12px;
+  }
+
+  .time-label {
+    font-size: 11px;
+    color: var(--gray);
+    margin-bottom: 5px;
+  }
+
+  .time-label strong {
+    color: var(--white);
+    font-size: 12px;
+  }
+
+  .time-bar-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .time-bar {
+    height: 8px;
+    border-radius: 4px;
+    flex-shrink: 0;
+  }
+
+  .time-bar.experiment { background: #333; }
+  .time-bar.design { background: var(--green); }
+  .time-bar.review { background: rgba(0,255,136,0.4); }
+  .time-bar.human { background: var(--yellow); opacity: 0.7; }
+
+  .time-pct {
+    font-family: var(--font);
+    font-size: 11px;
+    color: var(--gray);
+    white-space: nowrap;
+  }
+
+  .time-insight {
+    margin-top: 12px;
+    padding: 8px 12px;
+    border: 1px solid rgba(255,209,102,0.2);
+    border-radius: 4px;
+    background: rgba(255,209,102,0.05);
+    font-size: 11px;
+    color: var(--yellow);
+    line-height: 1.6;
+  }
+
+  /* ── FOOTER ── */
+  .footer-strip {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  .card-round1 {
+    padding: 16px 20px;
+  }
+
+  .round1-metrics {
+    display: flex;
+    gap: 24px;
+    margin-bottom: 14px;
+  }
+
+  .metric {
+    text-align: center;
+  }
+
+  .metric .val {
+    font-family: var(--font);
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--green);
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+
+  .metric .unit {
+    font-size: 10px;
+    color: var(--gray);
+    letter-spacing: 0.5px;
+  }
+
+  .findings-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+  }
+
+  .finding {
+    font-size: 11px;
+    color: var(--gray);
+    padding: 4px 8px;
+    background: var(--surface2);
+    border-radius: 4px;
+    border-left: 2px solid var(--gray-dim);
+    line-height: 1.4;
+  }
+
+  .finding .type {
+    font-family: var(--font);
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 2px;
+  }
+
+  .finding.bug .type { color: var(--red); }
+  .finding.bug { border-left-color: var(--red); }
+  .finding.forgotten .type { color: var(--yellow); }
+  .finding.forgotten { border-left-color: var(--yellow); }
+  .finding.untuned .type { color: var(--green-dim); }
+  .finding.untuned { border-left-color: var(--green-dim); }
+
+  .card-generalize {
+    padding: 16px 20px;
+  }
+
+  .condition-list {
+    list-style: none;
+    margin-bottom: 14px;
+  }
+
+  .condition-list li {
+    font-size: 12px;
+    color: var(--gray);
+    line-height: 1.7;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .condition-list li::before {
+    content: '✓';
+    color: var(--green);
+    font-weight: 700;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  .condition-list li strong {
+    color: var(--white);
+  }
+
+  .final-quote {
+    padding: 10px 14px;
+    background: var(--green-faint);
+    border: 1px solid var(--green-border);
+    border-radius: 4px;
+    font-size: 11.5px;
+    color: var(--green);
+    line-height: 1.6;
+    font-style: italic;
+  }
+
+  .final-quote .attr {
+    display: block;
+    margin-top: 6px;
+    font-style: normal;
+    font-family: var(--font);
+    font-size: 9px;
+    color: var(--gray);
+    letter-spacing: 0.5px;
+  }
+
+  /* ── SOURCE STRIP ── */
+  .source-strip {
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid #1e1e1e;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .source-strip .label {
+    font-family: var(--font);
+    font-size: 10px;
+    color: var(--gray-dim);
+    letter-spacing: 1px;
+    flex-shrink: 0;
+  }
+
+  .source-tag {
+    font-family: var(--font);
+    font-size: 10px;
+    color: var(--gray);
+    background: #151515;
+    border: 1px solid #2a2a2a;
+    border-radius: 3px;
+    padding: 2px 8px;
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="title-block">
+      <h1>Karpathy autoresearch 方法论拆解</h1>
+      <div class="subtitle">基于 program.md · autoresearch README · nanochat discussions · X 推文 · 2026-03</div>
+    </div>
+    <div class="essence-box">
+      <div class="label">一句话本质</div>
+      <div class="text">把研究员 20 年的工作习惯编码成 Markdown，<br>让 agent 代替自己做实验。<br>人的角色从「做研究」变成「<em>设计研究系统</em>」。</div>
+    </div>
+  </div>
+
+  <!-- MAIN GRID -->
+  <div class="main-grid">
+
+    <!-- COL 1: 三层工作流 -->
+    <div class="card card-layers">
+      <div class="card-title">三层工作流</div>
+
+      <div class="layer">
+        <div class="layer-tag">Layer 1</div>
+        <div class="layer-name">文献输入</div>
+        <ul class="layer-steps">
+          <li>Karpathy 听说一篇论文，给出 arxiv URL</li>
+          <li><strong>read-arxiv-paper skill</strong> 下载 TeX 源文件（不是 PDF）</li>
+          <li>生成 <strong>knowledge/summary.md</strong></li>
+          <li>不是"论文讲了什么"，是"<strong>对 nanochat 意味着什么实验 idea</strong>"</li>
+        </ul>
+      </div>
+
+      <div class="layer">
+        <div class="layer-tag">Layer 2</div>
+        <div class="layer-name">自主实验</div>
+        <ul class="layer-steps">
+          <li>看当前 git 状态 → 想实验 idea → 改 <strong>train.py</strong></li>
+          <li>git commit → <code>uv run train.py</code>（固定 5 分钟）</li>
+          <li>读 <strong>val_bpb</strong> 结果：更低 → advance / 更高 → git reset</li>
+          <li>记录到 results.tsv（不进 git）</li>
+          <li>卡住？→ 读 knowledge/ 找灵感</li>
+        </ul>
+        <div class="loop-badge">NEVER STOP · 不停止 · 不问人</div>
+      </div>
+
+      <div class="layer">
+        <div class="layer-tag">Layer 3</div>
+        <div class="layer-name">多维验证</div>
+        <ul class="layer-steps">
+          <li>autoresearch 改进 → 合并到 nanochat 主分支</li>
+          <li>用 <strong>tasks/</strong> 做全面评测：ARC · MMLU · GSM8K · HumanEval · ChatCORE</li>
+          <li>验证改进真的 generalize，不只是 val_bpb 好看</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- COL 2 ROW 1: 人机分工 -->
+    <div class="card card-division">
+      <div class="card-title">人机分工边界</div>
+      <table class="division-table">
+        <thead>
+          <tr>
+            <th>人类负责</th>
+            <th>Agent 负责</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>决定关注哪些论文</td><td>想具体的实验 idea</td></tr>
+          <tr><td>设计评测基准（tasks/）</td><td>改 train.py 的代码</td></tr>
+          <tr><td>编写 program.md 协议</td><td>判断 keep / discard</td></tr>
+          <tr><td>设定目标 + 时间预算</td><td>处理 crash 和 bug</td></tr>
+          <tr><td>定期看结果，判断方向</td><td>卡住时主动翻论文</td></tr>
+          <tr><td>打断实验</td><td>循环直到被打断</td></tr>
+        </tbody>
+      </table>
+      <div class="division-insight">
+        人出现的节点：<strong>开始前 + 结果出来后</strong>。中间全是机器。
+      </div>
+    </div>
+
+    <!-- COL 3: 五个设计决策 -->
+    <div class="card card-decisions">
+      <div class="card-title">五个核心设计决策</div>
+
+      <div class="decision">
+        <div class="decision-num">01 · 单一可量化目标</div>
+        <div class="decision-title">val_bpb 作为唯一判断标准</div>
+        <div class="decision-body">bits per byte 是 tokenizer-invariant（词表大小不同仍可比）。单一数字 → agent 每次实验后立刻知道成功/失败，<span class="highlight">没有模糊性 → NEVER STOP 成为可能</span>。</div>
+      </div>
+
+      <div class="decision">
+        <div class="decision-num">02 · 固定时间预算</div>
+        <div class="decision-title">5 分钟/次 > 固定步数</div>
+        <div class="decision-body">所有实验在同一维度竞争。<code>1h ≈ 12次</code>，<code>8h睡眠 ≈ 100次</code>。autoresearch 自动找"你的平台"的最优解，不依赖固定步数导致的不公平比较。</div>
+      </div>
+
+      <div class="decision">
+        <div class="decision-num">03 · CAN / CANNOT 边界</div>
+        <div class="decision-title">防止 reward hacking</div>
+        <div class="decision-body">只能改 <code>train.py</code>，不能动 <code>prepare.py</code>（评估函数锁死）。<span class="highlight">边界越清晰 → agent 在边界内越敢大胆探索。</span></div>
+      </div>
+
+      <div class="decision">
+        <div class="decision-num">04 · git + results.tsv 分离</div>
+        <div class="decision-title">两种知识用两种存储</div>
+        <div class="decision-body"><code>git log</code> = "什么有效"（代码历史）。<code>results.tsv</code> = "什么被试过"（实验记录，不进 git）。失败 → git reset 干净回滚，代码库始终在已知好状态。</div>
+      </div>
+
+      <div class="decision">
+        <div class="decision-num">05 · Simplicity Criterion</div>
+        <div class="decision-title">给 AI 的审美编程</div>
+        <div class="decision-body">AI 默认倾向做更多、加更多。program.md 显式注入：<span class="highlight">"删代码得到同等结果 → 这是赢"</span>。这不是技术约束，是在对抗复杂度膨胀的价值观植入。</div>
+      </div>
+    </div>
+
+    <!-- COL 2 ROW 2: 时间分配 -->
+    <div class="card card-time">
+      <div class="card-title">Karpathy 的时间去哪了</div>
+
+      <div class="time-row">
+        <div class="time-label"><strong>传统研究员</strong></div>
+        <div style="display:flex;flex-direction:column;gap:5px">
+          <div class="time-bar-wrap">
+            <div class="time-bar experiment" style="width:140px"></div>
+            <span class="time-pct" style="color:#888">做实验 80%</span>
+          </div>
+          <div class="time-bar-wrap">
+            <div class="time-bar design" style="width:35px"></div>
+            <span class="time-pct">设计框架 20%</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="time-row">
+        <div class="time-label"><strong>Karpathy（autoresearch 阶段）</strong></div>
+        <div style="display:flex;flex-direction:column;gap:5px">
+          <div class="time-bar-wrap">
+            <div class="time-bar design" style="width:90px"></div>
+            <span class="time-pct">打磨 program.md 50%+</span>
+          </div>
+          <div class="time-bar-wrap">
+            <div class="time-bar review" style="width:65px"></div>
+            <span class="time-pct">看结果判断方向 30%+</span>
+          </div>
+          <div class="time-bar-wrap">
+            <div class="time-bar experiment" style="width:20px"></div>
+            <span class="time-pct" style="color:#888">做实验 &lt;20%（agent 做）</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="time-insight">
+        他的研究对象悄悄换了：从"怎么训更好的模型"<br>变成了"<strong>怎么让 agent 更好地研究怎么训模型</strong>"。
+      </div>
+    </div>
+
+  </div><!-- /main-grid -->
+
+  <!-- FOOTER STRIP -->
+  <div class="footer-strip">
+
+    <!-- Round 1 验证 -->
+    <div class="card card-round1">
+      <div class="card-title">Round 1 验证：agent 真的有用吗？</div>
+      <div class="round1-metrics">
+        <div class="metric">
+          <div class="val">700</div>
+          <div class="unit">次自主实验</div>
+        </div>
+        <div class="metric">
+          <div class="val">20</div>
+          <div class="unit">个有效改进</div>
+        </div>
+        <div class="metric">
+          <div class="val">−11%</div>
+          <div class="unit">Time-to-GPT-2</div>
+        </div>
+        <div class="metric">
+          <div class="val">0</div>
+          <div class="unit">次人类操作</div>
+        </div>
+      </div>
+      <div class="findings-grid">
+        <div class="finding bug">
+          <div class="type">设计疏漏</div>
+          QKnorm 无 scaler，attention 过于 diffuse
+        </div>
+        <div class="finding forgotten">
+          <div class="type">遗忘</div>
+          Value Embeddings 未加 regularization
+        </div>
+        <div class="finding untuned">
+          <div class="type">未调优</div>
+          Banded attention 设置太保守
+        </div>
+        <div class="finding bug">
+          <div class="type">参数错误</div>
+          AdamW betas 全错
+        </div>
+        <div class="finding untuned">
+          <div class="type">未调优</div>
+          Weight decay schedule
+        </div>
+        <div class="finding untuned">
+          <div class="type">未调优</div>
+          网络初始化策略
+        </div>
+      </div>
+      <div style="margin-top:10px;font-size:11px;color:var(--gray);font-style:italic">
+        "It's not novel, ground-breaking research (yet)" — Karpathy 自评。全部改进可叠加，对大模型也 generalize。
+      </div>
+    </div>
+
+    <!-- 通用化判断 -->
+    <div class="card card-generalize">
+      <div class="card-title">这套方法能推广吗？</div>
+      <ul class="condition-list">
+        <li><div><strong>目标可量化</strong>：有 val_bpb 的等价物（单一可比指标）</div></li>
+        <li><div><strong>评估够快</strong>：一次实验在可接受时间内跑完（5 分钟级）</div></li>
+        <li><div><strong>有 train.py</strong>：存在一个可修改的实验空间</div></li>
+        <li><div><strong>有 prepare.py</strong>：评估标准不可篡改（防 reward hack）</div></li>
+      </ul>
+      <div class="final-quote">
+        "any metric you care about that is reasonably efficient to evaluate can be autoresearched by an agent swarm."
+        <br><br>
+        "All LLM frontier labs will do this. It's the final boss battle."
+        <span class="attr">— Karpathy, 2026-03-10 推文</span>
+      </div>
+    </div>
+
+  </div><!-- /footer-strip -->
+
+  <!-- SOURCE STRIP -->
+  <div class="source-strip">
+    <span class="label">一手资料</span>
+    <span class="source-tag">source/program.md</span>
+    <span class="source-tag">source/autoresearch-readme.md</span>
+    <span class="source-tag">source/nanochat-discussion1.md</span>
+    <span class="source-tag">source/karpathy-tweets.md</span>
+  </div>
+
+</div>
+</body>
+</html>

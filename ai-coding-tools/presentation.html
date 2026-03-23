@@ -1,0 +1,1556 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2026 AI Coding 工具全景竞品分析</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.5.0/echarts.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+/* ==================== CSS Variables ==================== */
+:root {
+  --stage-max: 1200px;
+  --safe: 60px;
+  --grid: 16px;
+  --title-max: 48px;
+  --subtitle-max: 22px;
+  --card-bg: #2d2d2db3;
+  --card-border: #ffffff1f;
+  --text-primary: #FFFFFF;
+  --text-secondary: #D9D9D9;
+  --text-tertiary: #CCCCCC;
+  --grid-color: #ffffff08;
+  --accent-primary: #00ff88;
+  --accent-secondary: #00d084;
+  --accent-button: #00cc77;
+  --title-size: clamp(28px, 4vw, var(--title-max));
+  --subtitle-size: clamp(16px, 1.6vw, var(--subtitle-max));
+  --available-height: calc(var(--stage-max) * 9 / 16 - 2 * var(--safe));
+  --warning-color: #ff6b6b;
+  --warning-bg: #ff6b6b1a;
+}
+
+/* ==================== Reset & Base ==================== */
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  background: #000;
+  color: var(--text-primary);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  overflow-x: hidden;
+  min-height: 100vh;
+}
+
+/* ==================== Stage ==================== */
+.stage {
+  width: var(--stage-max);
+  height: calc(var(--stage-max) * 9 / 16);
+  position: relative;
+  margin: 80px auto;
+  background: #000000;
+  border: 2px solid #444444;
+  border-radius: 16px;
+  overflow: hidden;
+  display: none;
+}
+.stage.active { display: block; }
+
+.stage-inner {
+  padding: var(--safe);
+  width: 100%;
+  height: 100%;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ==================== Scene Header ==================== */
+.scene-header {
+  height: calc(var(--available-height) * 0.2);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.scene-header.tall { height: calc(var(--available-height) * 0.25); }
+
+.scene-title {
+  font-size: var(--title-size);
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.2;
+}
+.scene-title .accent { color: var(--accent-primary); }
+
+.scene-subtitle {
+  font-size: var(--subtitle-size);
+  color: var(--text-secondary);
+  margin-top: 8px;
+  line-height: 1.4;
+}
+
+/* ==================== Content Area ==================== */
+.content-area {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-height: 0;
+}
+
+/* ==================== Grid Layouts ==================== */
+.grid-2-layout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  height: 100%;
+}
+.grid-3-layout {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 20px;
+  height: 100%;
+}
+.grid-2x2-layout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 16px;
+  height: 100%;
+}
+
+/* ==================== Card ==================== */
+.card {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 12px;
+  padding: 24px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.card-title {
+  font-size: clamp(16px, 1.8vw, 20px);
+  font-weight: 700;
+  color: var(--accent-primary);
+  margin-bottom: 12px;
+  flex-shrink: 0;
+}
+.card-body {
+  flex: 1;
+  overflow: hidden;
+}
+.card-body ul {
+  list-style: none;
+  padding: 0;
+}
+.card-body li {
+  font-size: clamp(12px, 1.3vw, 15px);
+  color: var(--text-secondary);
+  line-height: 1.5;
+  padding: 4px 0;
+  padding-left: 16px;
+  position: relative;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.card-body li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 10px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent-primary);
+}
+.card-body li .highlight {
+  color: var(--accent-primary);
+  font-weight: 600;
+}
+.card-body li .warn {
+  color: var(--warning-color);
+  font-weight: 600;
+}
+
+.card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+  flex-shrink: 0;
+}
+.tag {
+  font-size: 11px;
+  padding: 2px 10px;
+  border-radius: 20px;
+  background: rgba(0,255,136,0.1);
+  color: var(--accent-primary);
+  border: 1px solid rgba(0,255,136,0.2);
+  white-space: nowrap;
+}
+.tag.warn {
+  background: rgba(255,107,107,0.1);
+  color: var(--warning-color);
+  border-color: rgba(255,107,107,0.2);
+}
+
+/* ==================== Cover / Fullscreen Text ==================== */
+.cover-layout {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  height: 100%;
+  padding: 0 40px;
+}
+.cover-main-title {
+  font-size: clamp(32px, 4.5vw, 52px);
+  font-weight: 800;
+  color: var(--text-primary);
+  line-height: 1.2;
+  margin-bottom: 16px;
+}
+.cover-subtitle {
+  font-size: clamp(18px, 2.2vw, 26px);
+  color: var(--text-secondary);
+  margin-bottom: 32px;
+  line-height: 1.4;
+}
+.cover-quote {
+  font-size: clamp(14px, 1.6vw, 20px);
+  color: var(--accent-primary);
+  font-style: italic;
+  max-width: 800px;
+  line-height: 1.6;
+  margin-bottom: 40px;
+  padding: 16px 24px;
+  border-left: 3px solid var(--accent-primary);
+  text-align: left;
+}
+.cover-stats {
+  display: flex;
+  gap: 40px;
+  margin-top: 20px;
+}
+.cover-stat {
+  text-align: center;
+}
+.cover-stat-value {
+  font-size: clamp(24px, 3vw, 36px);
+  font-weight: 800;
+  color: var(--accent-primary);
+}
+.cover-stat-label {
+  font-size: clamp(11px, 1.2vw, 14px);
+  color: var(--text-tertiary);
+  margin-top: 4px;
+}
+
+/* ==================== DataFirst Layout ==================== */
+.data-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.data-card {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 12px;
+  padding: 20px;
+  text-align: center;
+}
+.data-value {
+  font-size: clamp(28px, 3.5vw, 42px);
+  font-weight: 800;
+  color: var(--accent-primary);
+  line-height: 1.1;
+}
+.data-label {
+  font-size: clamp(12px, 1.2vw, 14px);
+  color: var(--text-secondary);
+  margin-top: 6px;
+}
+.data-conclusion {
+  font-size: clamp(14px, 1.4vw, 17px);
+  color: var(--text-secondary);
+  text-align: center;
+  margin-top: 16px;
+  padding: 12px 20px;
+  background: var(--card-bg);
+  border-radius: 8px;
+  border-left: 3px solid var(--accent-primary);
+}
+
+/* ==================== Timeline / Flow ==================== */
+.timeline-container {
+  display: flex;
+  align-items: stretch;
+  height: 100%;
+  gap: 20px;
+  position: relative;
+}
+.timeline-line {
+  position: absolute;
+  top: 50%;
+  left: 5%;
+  right: 5%;
+  height: 3px;
+  background: linear-gradient(90deg, var(--accent-secondary), var(--accent-primary));
+  transform: translateY(-50%);
+  transform-origin: left center;
+}
+.timeline-node {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  z-index: 2;
+}
+.timeline-dot {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--accent-primary);
+  border: 3px solid #000;
+  box-shadow: 0 0 12px rgba(0,255,136,0.4);
+  margin-bottom: 16px;
+  flex-shrink: 0;
+}
+.timeline-era {
+  font-size: clamp(11px, 1.1vw, 13px);
+  color: var(--accent-primary);
+  font-weight: 700;
+  margin-bottom: 4px;
+  text-align: center;
+}
+.timeline-card {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 10px;
+  padding: 16px;
+  width: 100%;
+  text-align: center;
+}
+.timeline-card-title {
+  font-size: clamp(14px, 1.5vw, 18px);
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 8px;
+}
+.timeline-card-desc {
+  font-size: clamp(11px, 1.1vw, 13px);
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+.timeline-card-product {
+  font-size: clamp(11px, 1.1vw, 13px);
+  color: var(--accent-secondary);
+  margin-top: 6px;
+  font-weight: 600;
+}
+
+/* ==================== Chart Container ==================== */
+.chart-container {
+  width: 100%;
+  height: calc(var(--available-height) * 0.55);
+  max-height: 350px;
+  margin-bottom: 12px;
+}
+.chart-insight {
+  font-size: clamp(13px, 1.3vw, 16px);
+  color: var(--text-secondary);
+  padding: 10px 16px;
+  background: var(--card-bg);
+  border-radius: 8px;
+  border-left: 3px solid var(--accent-primary);
+  line-height: 1.5;
+}
+.chart-with-side {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  height: 100%;
+}
+.chart-side-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.chart-side-item {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 10px;
+  padding: 14px;
+}
+.chart-side-label {
+  font-size: clamp(12px, 1.2vw, 14px);
+  color: var(--accent-primary);
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+.chart-side-desc {
+  font-size: clamp(11px, 1.1vw, 13px);
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+/* ==================== Ending ==================== */
+.ending-layout {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  height: 100%;
+}
+.ending-themes {
+  display: flex;
+  gap: 24px;
+  margin-bottom: 40px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.ending-theme {
+  font-size: clamp(13px, 1.4vw, 17px);
+  color: var(--text-secondary);
+  padding: 8px 20px;
+  border: 1px solid var(--card-border);
+  border-radius: 8px;
+  background: var(--card-bg);
+}
+.ending-theme .vs {
+  color: var(--accent-primary);
+  font-weight: 700;
+  margin: 0 6px;
+}
+.ending-core {
+  font-size: clamp(18px, 2.4vw, 30px);
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 24px;
+  max-width: 700px;
+  line-height: 1.4;
+}
+.ending-quote {
+  font-size: clamp(16px, 2vw, 24px);
+  color: var(--accent-primary);
+  font-weight: 600;
+  margin-bottom: 32px;
+}
+.ending-date {
+  font-size: 14px;
+  color: var(--text-tertiary);
+}
+
+/* ==================== Slide Source ==================== */
+.slide-source {
+  position: absolute;
+  bottom: 16px;
+  right: var(--safe);
+  font-size: 10px;
+  color: var(--text-tertiary);
+  opacity: 0.6;
+  line-height: 1.4;
+  text-align: right;
+  max-width: 500px;
+  z-index: 2;
+}
+
+/* ==================== Navigation ==================== */
+.nav-container {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: rgba(30,30,30,0.95);
+  padding: 10px 20px;
+  border-radius: 30px;
+  border: 1px solid #333;
+  backdrop-filter: blur(10px);
+}
+.nav-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid #555;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 18px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+}
+.nav-btn:hover {
+  background: var(--accent-button);
+  border-color: var(--accent-button);
+  color: #000;
+}
+.nav-btn:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+.nav-btn:disabled:hover {
+  background: transparent;
+  color: var(--text-primary);
+}
+.nav-counter {
+  font-size: 14px;
+  color: var(--text-secondary);
+  min-width: 60px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.nav-pdf {
+  padding: 8px 16px;
+  border-radius: 20px;
+  border: 1px solid var(--accent-primary);
+  background: transparent;
+  color: var(--accent-primary);
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+.nav-pdf:hover {
+  background: var(--accent-primary);
+  color: #000;
+}
+
+/* ==================== Grid BG Pattern ==================== */
+.grid-bg {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(var(--grid-color) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-color) 1px, transparent 1px);
+  background-size: var(--grid) var(--grid);
+  pointer-events: none;
+  z-index: 0;
+}
+.stage-inner { position: relative; z-index: 1; }
+
+/* ==================== Utilities ==================== */
+.text-accent { color: var(--accent-primary); }
+.text-warn { color: var(--warning-color); }
+.fw-700 { font-weight: 700; }
+.mt-8 { margin-top: 8px; }
+.mt-12 { margin-top: 12px; }
+.mb-12 { margin-bottom: 12px; }
+</style>
+</head>
+<body>
+
+<!-- ==================== S1: Cover ==================== -->
+<div class="stage" id="scene-1">
+  <div class="grid-bg"></div>
+  <div class="stage-inner">
+    <div class="cover-layout">
+      <div class="cover-main-title" id="s1-title">2026 AI Coding 工具<br><span class="text-accent">全景竞品分析</span></div>
+      <div class="cover-subtitle" id="s1-subtitle">一场关于「谁来写代码」的范式战争</div>
+      <div class="cover-quote" id="s1-quote">你以为你在选工具，其实你在选立场 —— 你愿意把多少控制权交给 AI</div>
+      <div class="cover-stats" id="s1-stats">
+        <div class="cover-stat">
+          <div class="cover-stat-value" data-target="73.7">0</div>
+          <div class="cover-stat-label">亿美元市场规模</div>
+        </div>
+        <div class="cover-stat">
+          <div class="cover-stat-value" data-target="95" data-suffix="%">0</div>
+          <div class="cover-stat-label">开发者使用 AI</div>
+        </div>
+        <div class="cover-stat">
+          <div class="cover-stat-value" data-target="75" data-suffix="%">0</div>
+          <div class="cover-stat-label">编码由 AI 辅助</div>
+        </div>
+      </div>
+    </div>
+    <div class="slide-source">来源：行业市场报告，2025</div>
+  </div>
+</div>
+
+<!-- ==================== S2: Market Overview ==================== -->
+<div class="stage" id="scene-2">
+  <div class="grid-bg"></div>
+  <div class="stage-inner">
+    <div class="scene-header">
+      <div class="scene-title" id="s2-title">市场大盘：<span class="accent">$73.7 亿</span>的爆发式增长</div>
+    </div>
+    <div class="content-area">
+      <div class="data-grid" id="s2-grid">
+        <div class="data-card">
+          <div class="data-value" data-target="73.7" data-prefix="$" data-suffix="亿">0</div>
+          <div class="data-label">2025 市场规模</div>
+        </div>
+        <div class="data-card">
+          <div class="data-value" data-target="301" data-prefix="$" data-suffix="亿">0</div>
+          <div class="data-label">2032 预测规模</div>
+        </div>
+        <div class="data-card">
+          <div class="data-value" data-target="27.1" data-suffix="%">0</div>
+          <div class="data-label">年复合增长率</div>
+        </div>
+        <div class="data-card">
+          <div class="data-value" data-target="95" data-suffix="%">0</div>
+          <div class="data-label">开发者周使用 AI</div>
+        </div>
+        <div class="data-card">
+          <div class="data-value" data-target="75" data-suffix="%">0</div>
+          <div class="data-label">编码由 AI 辅助</div>
+        </div>
+        <div class="data-card">
+          <div class="data-value" data-target="2000" data-suffix="万+">0</div>
+          <div class="data-label">Copilot 总用户</div>
+        </div>
+      </div>
+      <div class="data-conclusion" id="s2-conclusion">AI Coding 已不是「要不要用」的问题，而是<span class="text-accent">「怎么用、用哪个组合」</span>的问题</div>
+    </div>
+    <div class="slide-source">来源：行业市场报告，2025；Anthropic，2026-02；Bloomberg，2026-03</div>
+  </div>
+</div>
+
+<!-- ==================== S3: Three Eras ==================== -->
+<div class="stage" id="scene-3">
+  <div class="grid-bg"></div>
+  <div class="stage-inner">
+    <div class="scene-header">
+      <div class="scene-title" id="s3-title">三代范式演进：从<span class="accent">补全</span>到 <span class="accent">Agent-First</span></div>
+    </div>
+    <div class="content-area">
+      <div class="timeline-container" id="s3-timeline">
+        <div class="timeline-line" id="s3-line"></div>
+        <div class="timeline-node" id="s3-node1">
+          <div class="timeline-era">2022 - 2024</div>
+          <div class="timeline-dot"></div>
+          <div class="timeline-card">
+            <div class="timeline-card-title">自动补全时代</div>
+            <div class="timeline-card-desc">在编辑器里嵌一个 AI，预测下一行代码。核心价值：「打字更快」</div>
+            <div class="timeline-card-product">代表：GitHub Copilot</div>
+          </div>
+        </div>
+        <div class="timeline-node" id="s3-node2">
+          <div class="timeline-era">2024 - 2025</div>
+          <div class="timeline-dot"></div>
+          <div class="timeline-card">
+            <div class="timeline-card-title">Agent 辅助时代</div>
+            <div class="timeline-card-desc">理解意图后跨多文件执行。从「帮你打字」升级到「帮你干活」</div>
+            <div class="timeline-card-product">代表：Cursor</div>
+          </div>
+        </div>
+        <div class="timeline-node" id="s3-node3">
+          <div class="timeline-era">2026</div>
+          <div class="timeline-dot"></div>
+          <div class="timeline-card">
+            <div class="timeline-card-title">Agent-First 时代</div>
+            <div class="timeline-card-desc">Agent 不是编辑器附属品，编辑器才是 Agent 附属品。「指挥 AI 完成任务」</div>
+            <div class="timeline-card-product">代表：Claude Code / Antigravity / Kiro</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== S4: Three Philosophies ==================== -->
+<div class="stage" id="scene-4">
+  <div class="grid-bg"></div>
+  <div class="stage-inner">
+    <div class="scene-header">
+      <div class="scene-title" id="s4-title">三大交互哲学：<span class="accent">委派</span> vs <span class="accent">沉浸</span> vs <span class="accent">集成</span></div>
+    </div>
+    <div class="content-area">
+      <div class="grid-3-layout" id="s4-grid">
+        <div class="card">
+          <div class="card-title">终端 Agent：「去做这件事」</div>
+          <div class="card-body">
+            <ul>
+              <li>开发者是<span class="highlight">指挥官</span>，Agent 是执行者</li>
+              <li>终端下达命令，Agent <span class="highlight">自主完成</span>全链路</li>
+              <li>Unix 哲学可组合性，融入现有工程工作流</li>
+              <li>适合<span class="highlight">高级开发者</span>，信任 Agent 判断力</li>
+            </ul>
+          </div>
+          <div class="card-tags">
+            <span class="tag">Claude Code</span>
+            <span class="tag">Codex CLI</span>
+            <span class="tag">OpenCode</span>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">AI-Native IDE：「和我一起写」</div>
+          <div class="card-body">
+            <ul>
+              <li>AI 和编辑器是<span class="highlight">同一个东西</span></li>
+              <li>补全、重构、跨文件编辑<span class="highlight">深度嵌入</span>编辑器</li>
+              <li>所见即所得，不切换上下文</li>
+              <li>适合追求<span class="highlight">极致编码体验</span>的全栈开发者</li>
+            </ul>
+          </div>
+          <div class="card-tags">
+            <span class="tag">Cursor</span>
+            <span class="tag">Windsurf</span>
+            <span class="tag">Antigravity</span>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">平台集成：「融入现有工作流」</div>
+          <div class="card-body">
+            <ul>
+              <li>AI 不要求你<span class="highlight">换工具换习惯</span></li>
+              <li>嵌入已有编辑器、GitHub 工作流、云平台</li>
+              <li>异步执行：提交任务、离开、等结果</li>
+              <li>份额正被前两阵营<span class="warn">侵蚀</span></li>
+            </ul>
+          </div>
+          <div class="card-tags">
+            <span class="tag">Copilot</span>
+            <span class="tag">Jules</span>
+            <span class="tag">Code Assist</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== S5: Claude Code ==================== -->
+<div class="stage" id="scene-5">
+  <div class="grid-bg"></div>
+  <div class="stage-inner">
+    <div class="scene-header">
+      <div class="scene-title" id="s5-title">Claude Code：<span class="accent">推理之王</span>的 Agent 野心</div>
+    </div>
+    <div class="content-area">
+      <div class="grid-2-layout" id="s5-grid">
+        <div class="card">
+          <div class="card-title">核心能力</div>
+          <div class="card-body">
+            <ul>
+              <li>SWE-bench <span class="highlight">80.8%</span>（业界最高分）</li>
+              <li><span class="highlight">1M token</span> 上下文窗口，看懂整个项目</li>
+              <li><span class="highlight">Agent Teams</span>：多 Agent 并行协作</li>
+              <li>CLAUDE.md 项目记忆，跨会话持久化</li>
+              <li>MCP 开放协议，接入完整开发工作流</li>
+              <li>Token 效率：同任务仅 Cursor 的 <span class="highlight">1/5.5</span></li>
+            </ul>
+          </div>
+          <div class="card-tags">
+            <span class="tag">终端 Agent</span>
+            <span class="tag">Anthropic</span>
+            <span class="tag">Opus 4.6</span>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">市场表现</div>
+          <div class="card-body">
+            <ul>
+              <li>年化收入 <span class="highlight">>$25 亿</span>，占 Anthropic 企业支出 50%+</li>
+              <li><span class="highlight">46%</span> 开发者「最喜爱」评分（第一名）</li>
+              <li>Fortune 10 中 <span class="highlight">8 家</span>使用 Claude</li>
+              <li>Deloitte 47 万 / Cognizant 35 万员工部署</li>
+              <li><span class="highlight">Microsoft</span> 内部工程团队广泛采用</li>
+              <li>Anthropic 估值 <span class="highlight">$3800 亿</span>，计划 2026 IPO</li>
+            </ul>
+          </div>
+          <div class="card-tags">
+            <span class="tag">$25亿+ ARR</span>
+            <span class="tag">46% 最爱</span>
+            <span class="tag">企业级</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="slide-source">来源：Business of Apps / Sacra，2026-03；Anthropic Series G 公告，2026-02；2026年初行业调研</div>
+  </div>
+</div>
+
+<!-- ==================== S6: Cursor ==================== -->
+<div class="stage" id="scene-6">
+  <div class="grid-bg"></div>
+  <div class="stage-inner">
+    <div class="scene-header">
+      <div class="scene-title" id="s6-title">Cursor：AI-Native IDE <span class="accent">标杆</span>与定价<span style="color:var(--warning-color)">炸弹</span></div>
+    </div>
+    <div class="content-area">
+      <div class="grid-2-layout" id="s6-grid">
+        <div class="card">
+          <div class="card-title">产品力</div>
+          <div class="card-body">
+            <ul>
+              <li><span class="highlight">700 万</span>月活 / 100 万日活 / 5 万付费团队</li>
+              <li>$20 亿 ARR（14 个月从 $1 亿到 $20 亿）</li>
+              <li><span class="highlight">模型无关</span>：随时切换 Claude/GPT/Gemini</li>
+              <li>Tab + Composer + Agent Mode + Visual Editor</li>
+              <li>估值 <span class="highlight">$293 亿</span>，史上增长最快 SaaS</li>
+              <li>Fortune 500 超半数使用，企业收入占比 60%</li>
+            </ul>
+          </div>
+          <div class="card-tags">
+            <span class="tag">AI-Native IDE</span>
+            <span class="tag">$20亿 ARR</span>
+            <span class="tag">模型无关</span>
+          </div>
+        </div>
+        <div class="card" style="border-color: rgba(255,107,107,0.3);">
+          <div class="card-title" style="color:var(--warning-color);">定价争议</div>
+          <div class="card-body">
+            <ul>
+              <li>改革前：<span class="highlight">500 次</span>请求 / $20 月</li>
+              <li>改革后：<span class="warn">~225 次</span>请求 / $20 月（减量 55%）</li>
+              <li>CEO 公开道歉，部分用户<span class="warn">迁移至 Windsurf</span></li>
+              <li>极端案例：$7000 年订阅<span class="warn">一天消耗完</span></li>
+              <li>重度用户日超额 <span class="warn">$10-20</span></li>
+              <li>定价信任危机成为增长隐患</li>
+            </ul>
+          </div>
+          <div class="card-tags">
+            <span class="tag warn">同价减量</span>
+            <span class="tag warn">CEO 道歉</span>
+            <span class="tag warn">用户流失</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="slide-source">来源：Bloomberg / TechCrunch，2026-03；Series D 融资公告，2025-11；用户报告 / CEO 公开声明，2025-06</div>
+  </div>
+</div>
+
+<!-- ==================== S7: OpenCode vs Codex CLI ==================== -->
+<div class="stage" id="scene-7">
+  <div class="grid-bg"></div>
+  <div class="stage-inner">
+    <div class="scene-header">
+      <div class="scene-title" id="s7-title">OpenCode vs Codex CLI：<span class="accent">开源搅局</span>与<span class="accent">生态绑定</span></div>
+    </div>
+    <div class="content-area">
+      <div class="grid-2-layout" id="s7-grid">
+        <div class="card">
+          <div class="card-title">OpenCode -- 开源搅局者</div>
+          <div class="card-body">
+            <ul>
+              <li><span class="highlight">120K+</span> GitHub Stars / 500 万月活</li>
+              <li>三个「无」：无费用、无锁定、无隐私风险</li>
+              <li><span class="highlight">75+</span> LLM provider / BYOK 模式</li>
+              <li>Go 构建 / MIT 协议 / 800+ 贡献者</li>
+              <li>让 Claude Code 体验<span class="highlight">民主化</span></li>
+              <li>AI Coding 领域的「Linux」角色</li>
+            </ul>
+          </div>
+          <div class="card-tags">
+            <span class="tag">MIT 开源</span>
+            <span class="tag">BYOK</span>
+            <span class="tag">SST/YC</span>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">Codex CLI -- OpenAI 的迟到布局</div>
+          <div class="card-body">
+            <ul>
+              <li><span class="highlight">CLI + Cloud + IDE</span> 三线战略</li>
+              <li>Rust 构建 / 三级审批 / 65K Stars</li>
+              <li>GPT-5.3-Codex-Spark: <span class="highlight">1000+ tokens/秒</span></li>
+              <li>可作为 MCP 服务器被其他 Agent 调用</li>
+              <li>捆绑 ChatGPT 订阅（<span class="warn">护城河 = 天花板</span>）</li>
+              <li>收购 Windsurf 失败后转向自建</li>
+            </ul>
+          </div>
+          <div class="card-tags">
+            <span class="tag">OpenAI</span>
+            <span class="tag">三线并进</span>
+            <span class="tag">ChatGPT 捆绑</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="slide-source">来源：opencode.ai 官网，2026-03；GitHub，2026-03</div>
+  </div>
+</div>
+
+<!-- ==================== S8: Google ==================== -->
+<div class="stage" id="scene-8">
+  <div class="grid-bg"></div>
+  <div class="stage-inner">
+    <div class="scene-header">
+      <div class="scene-title" id="s8-title">Google 系：产品线<span class="accent">最广</span>，整合<span style="color:var(--warning-color)">最弱</span></div>
+    </div>
+    <div class="content-area">
+      <div class="grid-3-layout" id="s8-grid">
+        <div class="card">
+          <div class="card-title">Antigravity（最具创新）</div>
+          <div class="card-body">
+            <ul>
+              <li><span class="highlight">Agent-First IDE</span></li>
+              <li>Manager View: <span class="highlight">5 路 Agent 并行</span></li>
+              <li>Artifacts 系统：可验证交付物</li>
+              <li>Browser Subagents：自动化测试</li>
+              <li>多模型：Gemini + Claude + GPT-OSS</li>
+            </ul>
+          </div>
+          <div class="card-tags">
+            <span class="tag">Agent-First</span>
+            <span class="tag">VS Code Fork</span>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">Jules + Code Assist</div>
+          <div class="card-body">
+            <ul>
+              <li><span class="highlight">Jules</span>：异步云端 Agent</li>
+              <li>委托 backlog，完成后生成 PR</li>
+              <li><span class="highlight">Code Assist</span>：传统 IDE 插件</li>
+              <li>Gemini CLI：终端 AI 工具</li>
+              <li>Firebase Studio：应用开发环境</li>
+            </ul>
+          </div>
+          <div class="card-tags">
+            <span class="tag">异步执行</span>
+            <span class="tag">Gemini 3</span>
+          </div>
+        </div>
+        <div class="card" style="border-color: rgba(255,107,107,0.3);">
+          <div class="card-title" style="color:var(--warning-color);">结构性问题</div>
+          <div class="card-body">
+            <ul>
+              <li>产品分散导致<span class="warn">体验割裂</span></li>
+              <li>定价争议：<span class="warn">$25/2500 credits</span></li>
+              <li>AI Pro 用户投诉预算不够用</li>
+              <li>缺统一旗舰产品</li>
+              <li>工具整合跟不上<span class="warn">模型能力</span></li>
+            </ul>
+          </div>
+          <div class="card-tags">
+            <span class="tag warn">体验割裂</span>
+            <span class="tag warn">定价争议</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== S9: Revenue Chart ==================== -->
+<div class="stage" id="scene-9">
+  <div class="grid-bg"></div>
+  <div class="stage-inner">
+    <div class="scene-header">
+      <div class="scene-title" id="s9-title">头部产品<span class="accent">年化收入</span>对比</div>
+      <div class="scene-subtitle">单位：亿美元（2026 年初数据）*仅含独立披露数据</div>
+    </div>
+    <div class="content-area">
+      <div class="chart-container" id="chart-revenue"></div>
+      <div class="chart-insight" id="s9-insight">Claude Code 和 Cursor <span class="text-accent">合计 $45 亿</span>，已远超 Copilot。注：OpenAI Codex 和 Google 系产品收入未单独披露，捆绑于各自平台订阅。</div>
+    </div>
+    <div class="slide-source">来源：Business of Apps；Bloomberg / TechCrunch；行业分析；公司公告，2026-03</div>
+  </div>
+</div>
+
+<!-- ==================== S10: Market Share ==================== -->
+<div class="stage" id="scene-10">
+  <div class="grid-bg"></div>
+  <div class="stage-inner">
+    <div class="scene-header">
+      <div class="scene-title" id="s10-title">市场份额：<span class="accent">三极争霸</span>格局</div>
+      <div class="scene-subtitle">付费 AI 编码工具市场份额（估算）</div>
+    </div>
+    <div class="content-area">
+      <div class="chart-with-side">
+        <div class="chart-container" id="chart-share" style="max-height: none; height: 100%;"></div>
+        <div class="chart-side-list" id="s10-sides">
+          <div class="chart-side-item">
+            <div class="chart-side-label">第一极：超级平台</div>
+            <div class="chart-side-desc">GitHub Copilot -- 分发优势，2000 万用户，90% Fortune 100 渗透。壁垒是惯性和切换成本。</div>
+          </div>
+          <div class="chart-side-item">
+            <div class="chart-side-label">第二极：AI-Native 新势力</div>
+            <div class="chart-side-desc">Cursor + Claude Code -- 产品优势。合计收入已超 Copilot，偏好度领先。</div>
+          </div>
+          <div class="chart-side-item">
+            <div class="chart-side-label">第三极：科技巨头</div>
+            <div class="chart-side-desc">Google / OpenAI / AWS -- 资源优势。资本和模型充裕，但产品执行力跟不上。</div>
+          </div>
+          <div class="chart-side-item">
+            <div class="chart-side-label" style="color:var(--text-secondary);">关键洞察</div>
+            <div class="chart-side-desc">开发者同时使用 2+ 工具成为常态。工具组合化 = 非零和竞争。</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="slide-source">来源：行业分析估算；TechCrunch，2025-07</div>
+  </div>
+</div>
+
+<!-- ==================== S11: Four Undercurrents ==================== -->
+<div class="stage" id="scene-11">
+  <div class="grid-bg"></div>
+  <div class="stage-inner">
+    <div class="scene-header">
+      <div class="scene-title" id="s11-title">四条暗线：决定长期格局的<span class="accent">底层逻辑</span></div>
+    </div>
+    <div class="content-area">
+      <div class="grid-2x2-layout" id="s11-grid">
+        <div class="card">
+          <div class="card-title">暗线一：定价信任</div>
+          <div class="card-body">
+            <ul>
+              <li>Token 成本天然<span class="warn">不透明</span></li>
+              <li>Cursor 改革 / Antigravity credits 接连翻车</li>
+              <li>OpenCode BYOK 模式吸引力：<span class="highlight">完全透明</span></li>
+            </ul>
+          </div>
+          <div class="card-tags"><span class="tag warn">信任崩塌只需一个账单周期</span></div>
+        </div>
+        <div class="card">
+          <div class="card-title">暗线二：模型护城河</div>
+          <div class="card-body">
+            <ul>
+              <li>绑定 vs 无关：<span class="highlight">护城河</span>还是<span class="warn">牢笼</span>？</li>
+              <li>Claude Code / Codex 绑定自家模型</li>
+              <li>Cursor / OpenCode 走模型无关路线</li>
+            </ul>
+          </div>
+          <div class="card-tags"><span class="tag">差异化窗口在缩短</span></div>
+        </div>
+        <div class="card">
+          <div class="card-title">暗线三：企业争夺</div>
+          <div class="card-body">
+            <ul>
+              <li><span class="highlight">79%</span> OpenAI 客户同时付费 Anthropic</li>
+              <li>企业采「多供应商」策略，无排他锁定</li>
+              <li>Anthropic / Cursor 计划 IPO</li>
+            </ul>
+          </div>
+          <div class="card-tags"><span class="tag">全员标配而非试点</span></div>
+        </div>
+        <div class="card">
+          <div class="card-title">暗线四：开源威胁</div>
+          <div class="card-body">
+            <ul>
+              <li>OpenCode：免费 <span class="highlight">80%</span> 能力 vs 付费 20% 溢价</li>
+              <li>开源是<span class="highlight">定价锚点</span>，改变市场定价逻辑</li>
+              <li>商业收入仍集中闭源（悖论）</li>
+            </ul>
+          </div>
+          <div class="card-tags"><span class="tag">体验溢价能维持多久？</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== S12: Selection Matrix ==================== -->
+<div class="stage" id="scene-12">
+  <div class="grid-bg"></div>
+  <div class="stage-inner">
+    <div class="scene-header">
+      <div class="scene-title" id="s12-title">场景化<span class="accent">选型推荐</span>矩阵</div>
+    </div>
+    <div class="content-area">
+      <div class="grid-2-layout" id="s12-grid">
+        <div class="card">
+          <div class="card-title">场景 -> 推荐工具</div>
+          <div class="card-body">
+            <ul>
+              <li>大型重构 / 复杂 debug -> <span class="highlight">Claude Code</span></li>
+              <li>日常编码 / 前端开发 -> <span class="highlight">Cursor</span></li>
+              <li>预算敏感 / 隐私优先 -> <span class="highlight">OpenCode</span></li>
+              <li>ChatGPT 生态用户 -> <span class="highlight">Codex CLI</span></li>
+              <li>异步委托开发 -> <span class="highlight">Jules / Cloud Codex</span></li>
+              <li>Spec-driven 企业流程 -> <span class="highlight">AWS Kiro</span></li>
+            </ul>
+          </div>
+          <div class="card-tags">
+            <span class="tag">按需选择</span>
+            <span class="tag">场景驱动</span>
+          </div>
+        </div>
+        <div class="card" style="border-color: rgba(0,255,136,0.3);">
+          <div class="card-title">2026 最佳实践：组合使用</div>
+          <div class="card-body">
+            <ul>
+              <li><span class="highlight">Claude Code</span> 做重活（重构、复杂 debug）</li>
+              <li><span class="highlight">Cursor</span> 做日常（编码、原型、前端）</li>
+              <li><span class="highlight">Copilot</span> 兜底补全（轻量辅助）</li>
+              <li>根据<span class="highlight">任务复杂度</span>动态切换工具</li>
+              <li>工具组合化已成为<span class="highlight">主流做法</span></li>
+              <li>不是选一个工具，而是建立工具组合</li>
+            </ul>
+          </div>
+          <div class="card-tags">
+            <span class="tag">Claude Code + Cursor + Copilot</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== S13: Trends ==================== -->
+<div class="stage" id="scene-13">
+  <div class="grid-bg"></div>
+  <div class="stage-inner">
+    <div class="scene-header">
+      <div class="scene-title" id="s13-title">趋势判断 + <span class="accent">不确定性</span></div>
+    </div>
+    <div class="content-area">
+      <div class="grid-2x2-layout" id="s13-grid">
+        <div class="card">
+          <div class="card-title">判断一：Agent 取代编辑器</div>
+          <div class="card-body">
+            <ul>
+              <li>编辑器从「主角」退化为 Agent 的<span class="highlight">输出展示层</span></li>
+              <li>Agent Teams / Manager View 预示方向</li>
+              <li>2026 年底主流交互方式将改变</li>
+            </ul>
+          </div>
+          <div class="card-tags"><span class="tag">确定性高</span></div>
+        </div>
+        <div class="card">
+          <div class="card-title">判断二：格局成形，大厂角逐未定</div>
+          <div class="card-body">
+            <ul>
+              <li>Cursor + Claude Code 产品力领先，构成<span class="highlight">第一梯队</span></li>
+              <li>Copilot 靠生态分发守住 <span class="highlight">42%</span> 基本盘</li>
+              <li>OpenAI / Google 凭模型+资源仍在<span class="highlight">争第一梯队</span>席位</li>
+              <li>「窗口关闭」仅针对独立初创（Windsurf <span class="warn">$30亿->$2.5亿</span>）</li>
+              <li>准确格局：<span class="highlight">2+3</span> 五方角逐，尚未定局</li>
+            </ul>
+          </div>
+          <div class="card-tags"><span class="tag">确定性中</span></div>
+        </div>
+        <div class="card">
+          <div class="card-title">判断三：定价模式演化</div>
+          <div class="card-body">
+            <ul>
+              <li>从<span class="highlight">订阅制</span>演化为<span class="highlight">效果付费</span></li>
+              <li>按任务复杂度付费 / 按成功交付 PR 付费</li>
+              <li>谁先找到开发者接受的定价模型，谁就赢下一阶段</li>
+            </ul>
+          </div>
+          <div class="card-tags"><span class="tag">确定性中</span></div>
+        </div>
+        <div class="card" style="border-color: rgba(155,100,255,0.3);">
+          <div class="card-title" style="color:#bb88ff;">不确定性：模型同质化速度</div>
+          <div class="card-body">
+            <ul>
+              <li>如果同质化 -> 利好 <span class="highlight">Cursor/OpenCode</span>（模型无关）</li>
+              <li>如果差距拉大 -> 利好<span class="highlight">绑定最强模型</span>的工具</li>
+              <li>目前差异化仍在，但<span class="warn">窗口在缩短</span></li>
+            </ul>
+          </div>
+          <div class="card-tags"><span class="tag" style="background:rgba(155,100,255,0.1);color:#bb88ff;border-color:rgba(155,100,255,0.2);">关键变量</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== S14: Ending ==================== -->
+<div class="stage" id="scene-14">
+  <div class="grid-bg"></div>
+  <div class="stage-inner">
+    <div class="ending-layout">
+      <div class="ending-themes" id="s14-themes">
+        <div class="ending-theme">委派<span class="vs">vs</span>沉浸<span class="vs">vs</span>集成</div>
+        <div class="ending-theme">绑定<span class="vs">vs</span>开放</div>
+        <div class="ending-theme">付费<span class="vs">vs</span>免费</div>
+      </div>
+      <div class="ending-core" id="s14-core">不是「AI 帮人写代码」<br>而是「<span class="text-accent">人指挥 AI 写代码</span>」</div>
+      <div class="ending-quote" id="s14-quote">你可以不喜欢这个方向，但你不能忽视它。</div>
+      <div class="ending-date" id="s14-date">2026.03.15</div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== Navigation ==================== -->
+<div class="nav-container">
+  <button class="nav-btn" id="btn-prev" onclick="navigate(-1)">&#8592;</button>
+  <span class="nav-counter" id="nav-counter">1 / 14</span>
+  <button class="nav-btn" id="btn-next" onclick="navigate(1)">&#8594;</button>
+  <button class="nav-pdf" id="btn-pdf" onclick="exportPDF()">PDF</button>
+</div>
+
+<script>
+/* ==================== State ==================== */
+let currentScene = 1;
+const totalScenes = 14;
+const animatedScenes = new Set();
+let revenueChart = null;
+let shareChart = null;
+
+/* ==================== Navigation ==================== */
+function navigate(dir) {
+  const next = currentScene + dir;
+  if (next < 1 || next > totalScenes) return;
+  showScene(next);
+}
+
+function showScene(n) {
+  document.querySelectorAll('.stage').forEach(s => s.classList.remove('active'));
+  const target = document.getElementById('scene-' + n);
+  if (target) {
+    target.classList.add('active');
+    currentScene = n;
+    document.getElementById('nav-counter').textContent = n + ' / ' + totalScenes;
+    document.getElementById('btn-prev').disabled = (n === 1);
+    document.getElementById('btn-next').disabled = (n === totalScenes);
+    if (!animatedScenes.has(n)) {
+      animatedScenes.add(n);
+      runAnimation(n);
+    }
+    if (n === 9 && revenueChart) { revenueChart.resize(); }
+    if (n === 10 && shareChart) { shareChart.resize(); }
+  }
+}
+
+/* ==================== Keyboard ==================== */
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); navigate(1); }
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); navigate(-1); }
+});
+
+/* ==================== Counter Animation ==================== */
+function animateCounters(container) {
+  try {
+    const els = container.querySelectorAll('[data-target]');
+    els.forEach(function(el) {
+      const target = parseFloat(el.getAttribute('data-target'));
+      const prefix = el.getAttribute('data-prefix') || '';
+      const suffix = el.getAttribute('data-suffix') || '';
+      const isFloat = target % 1 !== 0;
+      const obj = { val: 0 };
+      gsap.to(obj, {
+        val: target,
+        duration: 1.5,
+        ease: 'power2.out',
+        onUpdate: function() {
+          el.textContent = prefix + (isFloat ? obj.val.toFixed(1) : Math.round(obj.val)) + suffix;
+        }
+      });
+    });
+  } catch(e) { /* silent */ }
+}
+
+/* ==================== GSAP Animations ==================== */
+function runAnimation(n) {
+  try {
+    switch(n) {
+      case 1: animateS1(); break;
+      case 2: animateS2(); break;
+      case 3: animateS3(); break;
+      case 4: animateS4(); break;
+      case 5: animateS5(); break;
+      case 6: animateS6(); break;
+      case 7: animateS7(); break;
+      case 8: animateS8(); break;
+      case 9: animateS9(); break;
+      case 10: animateS10(); break;
+      case 11: animateS11(); break;
+      case 12: animateS12(); break;
+      case 13: animateS13(); break;
+      case 14: animateS14(); break;
+    }
+  } catch(e) { console.warn('Animation error on scene ' + n, e); }
+}
+
+function animateS1() {
+  var tl = gsap.timeline();
+  tl.from('#s1-title', { opacity: 0, y: 30, duration: 0.8, ease: 'power3.out' })
+    .from('#s1-subtitle', { opacity: 0, y: 20, duration: 0.6, ease: 'power3.out' }, '-=0.3')
+    .from('#s1-quote', { opacity: 0, x: -30, duration: 0.7, ease: 'power3.out' }, '-=0.2')
+    .from('#s1-stats', { opacity: 0, y: 20, duration: 0.5, ease: 'power3.out' }, '-=0.2');
+  setTimeout(function() { animateCounters(document.getElementById('scene-1')); }, 800);
+}
+
+function animateS2() {
+  var tl = gsap.timeline();
+  tl.from('#s2-title', { opacity: 0, y: 20, duration: 0.6, ease: 'power3.out' });
+  var cards = document.querySelectorAll('#s2-grid .data-card');
+  cards.forEach(function(c, i) {
+    tl.from(c, { opacity: 0, scale: 0.8, duration: 0.4, ease: 'back.out(1.5)' }, 0.3 + i * 0.12);
+  });
+  tl.from('#s2-conclusion', { opacity: 0, y: 15, duration: 0.5 }, '-=0.2');
+  setTimeout(function() { animateCounters(document.getElementById('scene-2')); }, 600);
+}
+
+function animateS3() {
+  var tl = gsap.timeline();
+  tl.from('#s3-title', { opacity: 0, y: 20, duration: 0.6, ease: 'power3.out' })
+    .from('#s3-line', { scaleX: 0, duration: 1, ease: 'power2.inOut' }, 0.3)
+    .from('#s3-node1', { opacity: 0, y: 30, duration: 0.6, ease: 'power3.out' }, 0.6)
+    .from('#s3-node2', { opacity: 0, y: 30, duration: 0.6, ease: 'power3.out' }, 0.9)
+    .from('#s3-node3', { opacity: 0, y: 30, duration: 0.6, ease: 'power3.out' }, 1.2);
+}
+
+function animateS4() {
+  var tl = gsap.timeline();
+  tl.from('#s4-title', { opacity: 0, y: 20, duration: 0.6, ease: 'power3.out' });
+  var cards = document.querySelectorAll('#s4-grid .card');
+  cards.forEach(function(c, i) {
+    tl.from(c, { opacity: 0, x: -40, duration: 0.5, ease: 'power3.out' }, 0.4 + i * 0.2);
+  });
+}
+
+function animateS5() {
+  var tl = gsap.timeline();
+  tl.from('#s5-title', { opacity: 0, y: 20, duration: 0.6, ease: 'power3.out' });
+  var cards = document.querySelectorAll('#s5-grid .card');
+  cards.forEach(function(c, i) {
+    tl.from(c, { opacity: 0, x: i === 0 ? -40 : 40, duration: 0.6, ease: 'power3.out' }, 0.4 + i * 0.2);
+  });
+}
+
+function animateS6() {
+  var tl = gsap.timeline();
+  tl.from('#s6-title', { opacity: 0, y: 20, duration: 0.6, ease: 'power3.out' });
+  var cards = document.querySelectorAll('#s6-grid .card');
+  tl.from(cards[0], { opacity: 0, scale: 0.9, duration: 0.6, ease: 'back.out(1.5)' }, 0.4);
+  tl.from(cards[1], { opacity: 0, x: 40, duration: 0.6, ease: 'power3.out' }, 0.6);
+}
+
+function animateS7() {
+  var tl = gsap.timeline();
+  tl.from('#s7-title', { opacity: 0, y: 20, duration: 0.6, ease: 'power3.out' });
+  var cards = document.querySelectorAll('#s7-grid .card');
+  cards.forEach(function(c, i) {
+    tl.from(c, { opacity: 0, x: i === 0 ? -40 : 40, duration: 0.5, ease: 'power3.out' }, 0.4 + i * 0.2);
+  });
+}
+
+function animateS8() {
+  var tl = gsap.timeline();
+  tl.from('#s8-title', { opacity: 0, y: 20, duration: 0.6, ease: 'power3.out' });
+  var cards = document.querySelectorAll('#s8-grid .card');
+  cards.forEach(function(c, i) {
+    tl.from(c, { opacity: 0, x: -30, duration: 0.5, ease: 'power3.out' }, 0.4 + i * 0.18);
+  });
+}
+
+function animateS9() {
+  var tl = gsap.timeline();
+  tl.from('#s9-title', { opacity: 0, y: 20, duration: 0.6, ease: 'power3.out' });
+  tl.from('#s9-insight', { opacity: 0, y: 15, duration: 0.5 }, 0.8);
+  setTimeout(initRevenueChart, 400);
+}
+
+function animateS10() {
+  var tl = gsap.timeline();
+  tl.from('#s10-title', { opacity: 0, y: 20, duration: 0.6, ease: 'power3.out' });
+  var items = document.querySelectorAll('#s10-sides .chart-side-item');
+  items.forEach(function(item, i) {
+    tl.from(item, { opacity: 0, x: 30, duration: 0.4, ease: 'power3.out' }, 0.5 + i * 0.15);
+  });
+  setTimeout(initShareChart, 400);
+}
+
+function animateS11() {
+  var tl = gsap.timeline();
+  tl.from('#s11-title', { opacity: 0, y: 20, duration: 0.6, ease: 'power3.out' });
+  var cards = document.querySelectorAll('#s11-grid .card');
+  cards.forEach(function(c, i) {
+    tl.from(c, { opacity: 0, scale: 0.85, duration: 0.5, ease: 'back.out(1.5)' }, 0.4 + i * 0.18);
+  });
+}
+
+function animateS12() {
+  var tl = gsap.timeline();
+  tl.from('#s12-title', { opacity: 0, y: 20, duration: 0.6, ease: 'power3.out' });
+  var cards = document.querySelectorAll('#s12-grid .card');
+  cards.forEach(function(c, i) {
+    tl.from(c, { opacity: 0, x: i === 0 ? -30 : 30, duration: 0.5, ease: 'power3.out' }, 0.4 + i * 0.2);
+  });
+}
+
+function animateS13() {
+  var tl = gsap.timeline();
+  tl.from('#s13-title', { opacity: 0, y: 20, duration: 0.6, ease: 'power3.out' });
+  var cards = document.querySelectorAll('#s13-grid .card');
+  cards.forEach(function(c, i) {
+    tl.from(c, { opacity: 0, x: -30, duration: 0.5, ease: 'power3.out' }, 0.4 + i * 0.2);
+  });
+}
+
+function animateS14() {
+  var tl = gsap.timeline();
+  var themes = document.querySelectorAll('#s14-themes .ending-theme');
+  themes.forEach(function(t, i) {
+    tl.from(t, { opacity: 0, y: 20, duration: 0.5, ease: 'power3.out' }, 0.2 + i * 0.15);
+  });
+  tl.from('#s14-core', { opacity: 0, y: 30, duration: 0.8, ease: 'power3.out' }, '-=0.1')
+    .from('#s14-quote', { opacity: 0, scale: 0.9, duration: 0.7, ease: 'back.out(1.5)' }, '-=0.2')
+    .from('#s14-date', { opacity: 0, duration: 0.5 }, '-=0.1');
+}
+
+/* ==================== ECharts: Revenue ==================== */
+function initRevenueChart() {
+  var dom = document.getElementById('chart-revenue');
+  if (!dom) return;
+  if (revenueChart) { revenueChart.dispose(); }
+  revenueChart = echarts.init(dom, null, { renderer: 'canvas' });
+  var categories = ['Google 系', 'OpenAI Codex', 'OpenCode', 'Windsurf', 'GitHub Copilot', 'Cursor', 'Claude Code'];
+  var option = {
+    backgroundColor: 'transparent',
+    grid: { left: '22%', right: '12%', top: '6%', bottom: '8%' },
+    xAxis: {
+      type: 'value',
+      axisLabel: { color: '#999', fontSize: 11, formatter: '${value}亿' },
+      axisLine: { lineStyle: { color: '#333' } },
+      splitLine: { lineStyle: { color: '#1a1a1a' } }
+    },
+    yAxis: {
+      type: 'category',
+      data: categories,
+      axisLabel: {
+        color: function(value, index) {
+          return index < 2 ? '#666' : '#d9d9d9';
+        },
+        fontSize: 12,
+        formatter: function(v) {
+          if (v === 'Google 系') return 'Google 系 *';
+          if (v === 'OpenAI Codex') return 'OpenAI Codex *';
+          return v;
+        }
+      },
+      axisLine: { lineStyle: { color: '#333' } }
+    },
+    series: [{
+      type: 'bar',
+      data: [
+        { value: 0, name: 'Google 系', itemStyle: { color: 'transparent', borderColor: '#555', borderWidth: 1, borderType: 'dashed' } },
+        { value: 0, name: 'OpenAI Codex', itemStyle: { color: 'transparent', borderColor: '#555', borderWidth: 1, borderType: 'dashed' } },
+        { value: 0.3, name: 'OpenCode', itemStyle: { color: '#66ffaa' } },
+        { value: 0.82, name: 'Windsurf', itemStyle: { color: '#66ffaa' } },
+        { value: 10, name: 'GitHub Copilot', itemStyle: { color: '#3b82f6' } },
+        { value: 20, name: 'Cursor', itemStyle: { color: '#00d084' } },
+        { value: 25, name: 'Claude Code', itemStyle: { color: '#00ff88' } }
+      ],
+      barWidth: '45%',
+      label: {
+        show: true,
+        position: 'right',
+        color: '#fff',
+        fontSize: 12,
+        fontWeight: 'bold',
+        formatter: function(p) {
+          if (p.name === 'Google 系') return '  未独立披露（含于 Google AI 订阅）';
+          if (p.name === 'OpenAI Codex') return '  未独立披露（含于 ChatGPT 订阅）';
+          if (p.name === 'OpenCode') return '~数百万美元';
+          return '~$' + p.value + '亿';
+        }
+      },
+      animationDuration: 1500,
+      animationEasing: 'cubicOut',
+      animationDelay: function(idx) { return idx * 200; }
+    }]
+  };
+  revenueChart.setOption(option);
+}
+
+/* ==================== ECharts: Market Share ==================== */
+function initShareChart() {
+  var dom = document.getElementById('chart-share');
+  if (!dom) return;
+  if (shareChart) { shareChart.dispose(); }
+  shareChart = echarts.init(dom, null, { renderer: 'canvas' });
+  var option = {
+    backgroundColor: 'transparent',
+    series: [{
+      type: 'pie',
+      radius: ['40%', '70%'],
+      center: ['50%', '50%'],
+      avoidLabelOverlap: true,
+      itemStyle: { borderColor: '#000', borderWidth: 2, borderRadius: 6 },
+      label: {
+        color: '#d9d9d9',
+        fontSize: 13,
+        formatter: '{b}\n{d}%'
+      },
+      labelLine: { lineStyle: { color: '#555' } },
+      data: [
+        { value: 42, name: 'GitHub Copilot', itemStyle: { color: '#3b82f6' } },
+        { value: 18, name: 'Cursor', itemStyle: { color: '#00d084' } },
+        { value: 15, name: 'Claude Code', itemStyle: { color: '#00ff88' } },
+        { value: 25, name: '其他', itemStyle: { color: '#444' } }
+      ],
+      animationType: 'scale',
+      animationEasing: 'elasticOut',
+      animationDuration: 1500,
+      animationDelay: function(idx) { return idx * 200; }
+    }]
+  };
+  shareChart.setOption(option);
+}
+
+/* ==================== PDF Export ==================== */
+async function exportPDF() {
+  var btn = document.getElementById('btn-pdf');
+  btn.textContent = '生成中...';
+  btn.disabled = true;
+  try {
+    var jsPDF = window.jspdf.jsPDF;
+    var pdf = new jsPDF({ orientation: 'landscape', unit: 'px', format: [1200, 675] });
+    var savedScene = currentScene;
+    // make all scenes visible for rendering
+    for (var i = 1; i <= totalScenes; i++) {
+      var stage = document.getElementById('scene-' + i);
+      if (stage) {
+        stage.style.display = 'block';
+        stage.style.position = 'absolute';
+        stage.style.left = '-9999px';
+      }
+    }
+    for (var i = 1; i <= totalScenes; i++) {
+      var stage = document.getElementById('scene-' + i);
+      if (!stage) continue;
+      stage.style.position = 'relative';
+      stage.style.left = '0';
+      stage.style.display = 'block';
+      var canvas = await html2canvas(stage, {
+        scale: 2,
+        backgroundColor: '#000000',
+        useCORS: true,
+        logging: false
+      });
+      if (i > 1) pdf.addPage();
+      pdf.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 1200, 675);
+      stage.style.display = 'none';
+    }
+    // restore
+    document.querySelectorAll('.stage').forEach(function(s) {
+      s.style.position = 'relative';
+      s.style.left = '0';
+      s.style.display = 'none';
+    });
+    showScene(savedScene);
+    pdf.save('AI-Coding-Tools-Analysis-2026.pdf');
+  } catch(e) {
+    console.error('PDF export failed:', e);
+    alert('PDF 导出失败，请重试');
+  }
+  btn.textContent = 'PDF';
+  btn.disabled = false;
+}
+
+/* ==================== Window Resize ==================== */
+window.addEventListener('resize', function() {
+  if (revenueChart && currentScene === 9) revenueChart.resize();
+  if (shareChart && currentScene === 10) shareChart.resize();
+});
+
+/* ==================== Init ==================== */
+showScene(1);
+</script>
+</body>
+</html>

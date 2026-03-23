@@ -1,0 +1,1465 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>从 Vibe Coding 到 Agentic Engineering</title>
+<style>
+  :root {
+    --stage-width: 1920px;
+    --stage-height: 1080px;
+    --stage-max: 1200px;
+    --safe: 60px;
+    --grid: 16px;
+    --title-max: 48px;
+    --subtitle-max: 22px;
+    --card-bg: #2d2d2db3;
+    --card-border: #ffffff1f;
+    --text-primary: #FFFFFF;
+    --text-secondary: #D9D9D9;
+    --text-tertiary: #CCCCCC;
+    --grid-color: #ffffff08;
+    --accent-primary: #00ff88;
+    --accent-secondary: #00d084;
+    --accent-button: #00cc77;
+    --title-size: clamp(28px, 4vw, var(--title-max));
+    --subtitle-size: clamp(16px, 1.6vw, var(--subtitle-max));
+    --available-height: calc(var(--stage-max) * 9 / 16 - 2 * var(--safe));
+    --danger: #ff4444;
+    --warning: #ffaa00;
+    --accent-blue: #3b82f6;
+    --accent-purple: #9333ea;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #0a0a0a;
+    color: var(--text-primary);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    overflow-x: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+  }
+
+  .stage {
+    width: var(--stage-max);
+    height: calc(var(--stage-max) * 9 / 16);
+    position: relative;
+    margin: 40px auto;
+    background: #000000;
+    border: 2px solid #444444;
+    border-radius: 16px;
+    overflow: hidden;
+  }
+
+  .slide {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%;
+    height: 100%;
+    padding: var(--safe);
+    display: none;
+    flex-direction: column;
+  }
+
+  .slide.active {
+    display: flex;
+  }
+
+  /* Grid background */
+  .slide::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%;
+    height: 100%;
+    background-image:
+      linear-gradient(var(--grid-color) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-color) 1px, transparent 1px);
+    background-size: var(--grid) var(--grid);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .slide > * { position: relative; z-index: 1; }
+
+  /* Scene header */
+  .scene-header {
+    height: calc(var(--available-height) * 0.2);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    margin-bottom: 20px;
+  }
+
+  .scene-header h1 {
+    font-size: var(--title-size);
+    font-weight: 700;
+    line-height: 1.3;
+    color: var(--text-primary);
+  }
+
+  .scene-header .subtitle {
+    font-size: var(--subtitle-size);
+    color: var(--text-secondary);
+    margin-top: 8px;
+    line-height: 1.5;
+  }
+
+  .scene-header .accent { color: var(--accent-primary); }
+
+  /* Content area */
+  .content-area {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* Cards */
+  .card {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 12px;
+    padding: 24px;
+    backdrop-filter: blur(10px);
+  }
+
+  .card h3 {
+    font-size: clamp(16px, 2vw, 20px);
+    color: var(--accent-primary);
+    margin-bottom: 12px;
+    font-weight: 600;
+  }
+
+  .card p, .card li {
+    font-size: clamp(13px, 1.4vw, 16px);
+    color: var(--text-secondary);
+    line-height: 1.6;
+  }
+
+  .card li { margin-bottom: 6px; }
+  .card ul { list-style: none; padding-left: 0; }
+  .card ul li::before {
+    content: '▸ ';
+    color: var(--accent-primary);
+  }
+
+  /* Grid layouts */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; }
+
+  /* Source citation */
+  .source {
+    position: absolute;
+    bottom: 16px;
+    left: var(--safe);
+    right: var(--safe);
+    font-size: 11px;
+    color: #666;
+    z-index: 2;
+  }
+
+  /* Big number */
+  .big-number {
+    font-size: clamp(48px, 8vw, 96px);
+    font-weight: 800;
+    color: var(--accent-primary);
+    line-height: 1;
+  }
+
+  .big-number.danger { color: var(--danger); }
+  .big-number.warning { color: var(--warning); }
+  .big-number.blue { color: var(--accent-blue); }
+
+  /* Quote */
+  .quote-block {
+    max-width: 800px;
+    margin: 0 auto;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    height: 100%;
+  }
+
+  .quote-mark {
+    font-size: 72px;
+    color: var(--accent-primary);
+    line-height: 1;
+    opacity: 0.6;
+  }
+
+  .quote-text {
+    font-size: clamp(18px, 2.5vw, 28px);
+    color: var(--text-primary);
+    line-height: 1.6;
+    font-style: italic;
+    margin: 16px 0;
+  }
+
+  .quote-author {
+    font-size: 16px;
+    color: var(--accent-secondary);
+    margin-top: 16px;
+  }
+
+  .quote-note {
+    font-size: clamp(14px, 1.4vw, 16px);
+    color: var(--text-tertiary);
+    margin-top: 32px;
+    line-height: 1.5;
+  }
+
+  /* Timeline */
+  .timeline {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: relative;
+    padding: 40px 0;
+    width: 100%;
+  }
+
+  .timeline-line {
+    position: absolute;
+    top: 50%;
+    left: 5%;
+    right: 5%;
+    height: 3px;
+    background: #333;
+    transform: translateY(-50%);
+  }
+
+  .timeline-line-fill {
+    height: 100%;
+    background: var(--accent-primary);
+    width: 0;
+    transition: width 1.5s ease;
+  }
+
+  .timeline-node {
+    position: relative;
+    z-index: 2;
+    text-align: center;
+    flex: 1;
+    opacity: 0;
+  }
+
+  .timeline-dot {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--accent-primary);
+    margin: 0 auto 12px;
+    box-shadow: 0 0 12px var(--accent-primary);
+  }
+
+  .timeline-date {
+    font-size: 14px;
+    color: var(--accent-primary);
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+
+  .timeline-label {
+    font-size: clamp(12px, 1.2vw, 14px);
+    color: var(--text-secondary);
+    max-width: 160px;
+    margin: 0 auto;
+    line-height: 1.4;
+  }
+
+  /* Data metric */
+  .metric {
+    text-align: center;
+    padding: 20px;
+  }
+
+  .metric .value {
+    font-size: clamp(36px, 6vw, 64px);
+    font-weight: 800;
+    color: var(--accent-primary);
+    line-height: 1.2;
+  }
+
+  .metric .label {
+    font-size: clamp(13px, 1.3vw, 15px);
+    color: var(--text-secondary);
+    margin-top: 8px;
+    line-height: 1.4;
+  }
+
+  /* Flow */
+  .flow-container {
+    display: flex;
+    align-items: stretch;
+    gap: 12px;
+    width: 100%;
+  }
+
+  .flow-step {
+    flex: 1;
+    text-align: center;
+    position: relative;
+    opacity: 0;
+  }
+
+  .flow-step .step-num {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--accent-primary);
+    color: #000;
+    font-weight: 800;
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 10px;
+  }
+
+  .flow-step h4 {
+    font-size: clamp(13px, 1.3vw, 15px);
+    color: var(--accent-primary);
+    margin-bottom: 6px;
+  }
+
+  .flow-step p {
+    font-size: clamp(11px, 1.1vw, 13px);
+    color: var(--text-tertiary);
+    line-height: 1.4;
+  }
+
+  .flow-arrow {
+    position: absolute;
+    right: -18px;
+    top: 18px;
+    color: var(--accent-secondary);
+    font-size: 20px;
+    z-index: 3;
+  }
+
+  /* Matrix table */
+  .matrix-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 2px;
+    font-size: clamp(12px, 1.2vw, 14px);
+  }
+
+  .matrix-table th {
+    background: var(--accent-primary);
+    color: #000;
+    padding: 10px 12px;
+    font-weight: 700;
+    text-align: left;
+  }
+
+  .matrix-table td {
+    background: var(--card-bg);
+    padding: 10px 12px;
+    color: var(--text-secondary);
+    border: 1px solid var(--card-border);
+  }
+
+  .matrix-table tr:nth-child(even) td {
+    background: #1a1a1ab3;
+  }
+
+  .matrix-table .gen-label {
+    color: var(--accent-primary);
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  /* Bar chart */
+  .bar-chart {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 20px 0;
+  }
+
+  .bar-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .bar-label {
+    font-size: 14px;
+    color: var(--text-secondary);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .bar-change {
+    font-weight: 700;
+    font-size: 16px;
+  }
+
+  .bar-change.negative { color: var(--danger); }
+  .bar-change.positive { color: var(--warning); }
+
+  .bar-track {
+    height: 32px;
+    background: #1a1a1a;
+    border-radius: 4px;
+    display: flex;
+    gap: 2px;
+    overflow: hidden;
+  }
+
+  .bar-fill {
+    height: 100%;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 600;
+    color: #000;
+    transition: width 1.2s ease;
+    min-width: 0;
+  }
+
+  .bar-fill.before { background: #555; }
+  .bar-fill.after-good { background: var(--accent-primary); }
+  .bar-fill.after-bad { background: var(--danger); }
+  .bar-fill.after-warn { background: var(--warning); }
+
+  /* Comparison visual */
+  .comparison {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 40px;
+    height: 100%;
+  }
+
+  .compare-side {
+    text-align: center;
+    flex: 1;
+    opacity: 0;
+  }
+
+  .compare-side .arrow {
+    font-size: 48px;
+    margin-bottom: 8px;
+  }
+
+  .compare-gap {
+    text-align: center;
+    opacity: 0;
+  }
+
+  .compare-gap .gap-value {
+    font-size: clamp(48px, 7vw, 80px);
+    font-weight: 800;
+    color: var(--warning);
+  }
+
+  .compare-gap .gap-label {
+    font-size: 16px;
+    color: var(--text-tertiary);
+    margin-top: 4px;
+  }
+
+  /* Controls */
+  .controls {
+    position: fixed;
+    bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    z-index: 9999;
+    background: #1a1a1ae6;
+    padding: 10px 20px;
+    border-radius: 30px;
+    border: 1px solid #333;
+  }
+
+  .controls button {
+    background: none;
+    border: 1px solid #555;
+    color: var(--text-primary);
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+  }
+
+  .controls button:hover {
+    border-color: var(--accent-primary);
+    color: var(--accent-primary);
+  }
+
+  .slide-counter {
+    font-size: 14px;
+    color: var(--text-tertiary);
+    min-width: 60px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Progress bar */
+  .progress-bar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 3px;
+    background: var(--accent-primary);
+    transition: width 0.4s ease;
+    z-index: 10;
+    border-radius: 0 2px 2px 0;
+  }
+
+  /* Centered layout */
+  .centered {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    text-align: center;
+  }
+
+  .centered h1 {
+    font-size: clamp(32px, 5vw, 56px);
+    font-weight: 800;
+    line-height: 1.3;
+    margin-bottom: 16px;
+  }
+
+  .centered .sub {
+    font-size: clamp(16px, 2vw, 24px);
+    color: var(--text-secondary);
+    line-height: 1.5;
+    max-width: 700px;
+  }
+
+  /* Slide transition */
+  .slide { animation: none; }
+  .slide.fade-in { animation: fadeIn 0.5s ease forwards; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  /* Tool card */
+  .tool-card {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 10px;
+    padding: 16px;
+    text-align: center;
+  }
+
+  .tool-card h4 {
+    font-size: clamp(14px, 1.4vw, 17px);
+    color: var(--accent-primary);
+    margin-bottom: 6px;
+  }
+
+  .tool-card .tool-type {
+    font-size: 12px;
+    color: var(--text-tertiary);
+    margin-bottom: 8px;
+  }
+
+  .tool-card p {
+    font-size: clamp(12px, 1.1vw, 13px);
+    color: var(--text-secondary);
+    line-height: 1.4;
+  }
+
+  /* Role evolution */
+  .role-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 14px 20px;
+    border-left: 3px solid var(--card-border);
+    margin-bottom: 10px;
+    opacity: 0;
+    background: var(--card-bg);
+    border-radius: 0 8px 8px 0;
+  }
+
+  .role-row.highlight {
+    border-left-color: var(--accent-primary);
+    background: #00ff8810;
+  }
+
+  .role-row .era {
+    font-size: 14px;
+    color: var(--accent-primary);
+    font-weight: 700;
+    min-width: 140px;
+  }
+
+  .role-row .desc {
+    font-size: clamp(13px, 1.3vw, 15px);
+    color: var(--text-secondary);
+    flex: 1;
+  }
+
+  /* Questions */
+  .question-item {
+    margin-bottom: 36px;
+    opacity: 0;
+  }
+
+  .question-num {
+    font-size: 14px;
+    color: var(--accent-secondary);
+    margin-bottom: 8px;
+    font-weight: 600;
+  }
+
+  .question-text {
+    font-size: clamp(20px, 3vw, 32px);
+    color: var(--text-primary);
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  /* Bottom note */
+  .bottom-note {
+    font-size: clamp(13px, 1.3vw, 15px);
+    color: var(--text-tertiary);
+    margin-top: 20px;
+    line-height: 1.5;
+  }
+
+  .bottom-note strong {
+    color: var(--accent-primary);
+    font-weight: 600;
+  }
+
+  /* Person card */
+  .person-layout {
+    display: grid;
+    grid-template-columns: 1.2fr 0.8fr;
+    gap: 24px;
+    height: 100%;
+    align-items: center;
+  }
+
+  .highlight-text {
+    color: var(--accent-primary);
+    font-weight: 600;
+  }
+
+  /* Responsive */
+  @media (max-width: 1240px) {
+    .stage {
+      width: 96vw;
+      height: calc(96vw * 9 / 16);
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="stage" id="stage">
+  <div class="progress-bar" id="progressBar"></div>
+
+  <!-- S1: Cover -->
+  <div class="slide active" id="slide-1">
+    <div class="centered" style="height:100%;">
+      <div style="margin-bottom:24px;">
+        <span style="font-size:14px;color:var(--accent-secondary);letter-spacing:4px;text-transform:uppercase;">Insight Report &middot; 2026-03</span>
+      </div>
+      <h1>一个词的一生<br><span class="highlight-text" style="font-size:clamp(28px,4.5vw,52px);">从 Vibe Coding 到 Agentic Engineering</span></h1>
+      <div class="sub" style="margin-top:20px;">12 个月，一场软件工程的身份危机</div>
+    </div>
+  </div>
+
+  <!-- S2: The Tweet -->
+  <div class="slide" id="slide-2">
+    <div class="quote-block">
+      <div class="quote-mark">&ldquo;</div>
+      <div class="quote-text">There's a new kind of coding I call 'vibe coding', where you fully give in to the vibes, embrace exponentials, and forget that the code even exists.</div>
+      <div class="quote-author">&mdash; Andrej Karpathy, 2025-02-02</div>
+      <div class="quote-note">这条推文炸开了软件工程几十年来最底层的假设：<br><strong style="color:var(--accent-primary);">程序员必须理解自己写的代码。</strong></div>
+    </div>
+    <div class="source">来源：Karpathy on X (formerly Twitter), 2025-02-02</div>
+  </div>
+
+  <!-- S3: Timeline -->
+  <div class="slide" id="slide-3">
+    <div class="scene-header">
+      <h1>一个词的 <span class="accent">12 个月</span></h1>
+      <div class="subtitle">从造词到被创造者宣告过时</div>
+    </div>
+    <div class="content-area" style="justify-content:center;">
+      <div class="timeline">
+        <div class="timeline-line"><div class="timeline-line-fill" id="tl-fill"></div></div>
+        <div class="timeline-node" id="tl-1">
+          <div class="timeline-date">2025-02</div>
+          <div class="timeline-dot"></div>
+          <div class="timeline-label">Karpathy 造词<br>"Vibe Coding"</div>
+        </div>
+        <div class="timeline-node" id="tl-2">
+          <div class="timeline-date">2025-03</div>
+          <div class="timeline-dot"></div>
+          <div class="timeline-label">Merriam-Webster<br>正式收录</div>
+        </div>
+        <div class="timeline-node" id="tl-3">
+          <div class="timeline-date">2025-12</div>
+          <div class="timeline-dot"></div>
+          <div class="timeline-label">Collins 选为<br>年度词汇</div>
+        </div>
+        <div class="timeline-node" id="tl-4">
+          <div class="timeline-date">2026-02</div>
+          <div class="timeline-dot"></div>
+          <div class="timeline-label">Karpathy 宣布<br>"is pass&eacute;"</div>
+        </div>
+      </div>
+      <div class="bottom-note" style="text-align:center;margin-top:32px;">不是失败的故事 &mdash; 是<strong>长大了</strong></div>
+    </div>
+    <div class="source">来源：Merriam-Webster; Collins Dictionary; Karpathy on X</div>
+  </div>
+
+  <!-- S4: Adoption Data -->
+  <div class="slide" id="slide-4">
+    <div class="scene-header">
+      <h1>一场正在发生的 <span class="accent">范式转移</span></h1>
+    </div>
+    <div class="content-area">
+      <div class="grid-3" style="height:100%;align-items:center;">
+        <div class="metric">
+          <div class="value" data-target="76">0</div>
+          <div class="label" style="font-size:18px;margin-top:4px;">%</div>
+          <div class="label">开发者已在使用<br>AI 编程工具</div>
+        </div>
+        <div class="metric">
+          <div class="value" data-target="25">0</div>
+          <div class="label" style="font-size:18px;margin-top:4px;">%</div>
+          <div class="label">YC W2025 创业公司<br>用 95%+ AI 生成代码</div>
+        </div>
+        <div class="metric">
+          <div class="value" data-target="60">0</div>
+          <div class="label" style="font-size:18px;margin-top:4px;">%</div>
+          <div class="label">开发工作已集成 AI</div>
+        </div>
+      </div>
+    </div>
+    <div class="source">来源：Stack Overflow 2025 Developer Survey; Y Combinator; Anthropic 2026 Agentic Coding Trends Report</div>
+  </div>
+
+  <!-- S5: Peter Steinberger -->
+  <div class="slide" id="slide-5">
+    <div class="scene-header">
+      <h1>Peter Steinberger：<span class="accent">矛盾的教科书</span></h1>
+      <div class="subtitle">"I ship code I don't read"</div>
+    </div>
+    <div class="content-area">
+      <div class="person-layout">
+        <div class="card">
+          <ul>
+            <li>PSPDFKit 创始人 &mdash; PDF SDK 跑在 <strong style="color:var(--accent-primary);">10 亿+ 设备</strong></li>
+            <li>13 年 iOS 老兵，以约 &euro;1 亿退出</li>
+            <li>严重职业倦怠 &rarr; AI 找回 mojo</li>
+            <li>第 44 个 AI 项目找到感觉</li>
+            <li>2026-02-14 宣布加入 OpenAI</li>
+          </ul>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:16px;">
+          <div class="card" style="text-align:center;">
+            <div style="font-size:clamp(28px,4vw,44px);font-weight:800;color:var(--accent-primary);" data-target="180">0</div>
+            <div style="font-size:13px;color:var(--text-secondary);">K+ GitHub Stars</div>
+          </div>
+          <div class="card" style="text-align:center;">
+            <div style="font-size:clamp(28px,4vw,44px);font-weight:800;color:var(--accent-primary);" data-target="6600">0</div>
+            <div style="font-size:13px;color:var(--text-secondary);">Commits / 月</div>
+          </div>
+          <div class="card" style="text-align:center;">
+            <div style="font-size:clamp(28px,4vw,44px);font-weight:800;color:var(--accent-primary);" data-target="200">0</div>
+            <div style="font-size:13px;color:var(--text-secondary);">万周访问</div>
+          </div>
+          <div style="font-size:11px;color:var(--text-tertiary);text-align:center;line-height:1.4;margin-top:4px;">2025-04 原型 &rarr; 2026-02 180K+ stars</div>
+        </div>
+      </div>
+    </div>
+    <div class="source">来源：Fortune, 2026-02-19; Pragmatic Engineer Newsletter; GitHub</div>
+  </div>
+
+  <!-- S6: Peter's 5 Principles -->
+  <div class="slide" id="slide-6">
+    <div class="scene-header">
+      <h1>表面是 Vibe，<span class="accent">底层是工程</span></h1>
+      <div class="subtitle">Peter 的五条方法论</div>
+    </div>
+    <div class="content-area" style="justify-content:center;">
+      <div class="flow-container">
+        <div class="flow-step" style="position:relative;">
+          <div class="step-num">1</div>
+          <h4>Planning Over Implementation</h4>
+          <p>计划反复迭代<br>满意才启动 Agent</p>
+          <span class="flow-arrow">&rarr;</span>
+        </div>
+        <div class="flow-step" style="position:relative;">
+          <div class="step-num">2</div>
+          <h4>Closing the Loop</h4>
+          <p>Agent 自验证<br>编译 &middot; Lint &middot; 测试</p>
+          <span class="flow-arrow">&rarr;</span>
+        </div>
+        <div class="flow-step" style="position:relative;">
+          <div class="step-num">3</div>
+          <h4>Local-First Testing</h4>
+          <p>拒绝远程 CI<br>保持 Flow State</p>
+          <span class="flow-arrow">&rarr;</span>
+        </div>
+        <div class="flow-step" style="position:relative;">
+          <div class="step-num">4</div>
+          <h4>并行 Agent 管理</h4>
+          <p>5-10 个 Agent<br>同时处理不同 Feature</p>
+          <span class="flow-arrow">&rarr;</span>
+        </div>
+        <div class="flow-step">
+          <div class="step-num">5</div>
+          <h4>Architecture as Guardrail</h4>
+          <p>"仁慈的独裁者"<br>把控架构整洁度</p>
+        </div>
+      </div>
+      <div class="bottom-note" style="text-align:center;margin-top:28px;">他省掉的是<strong>手写代码</strong>，不是<strong>理解系统</strong></div>
+    </div>
+    <div class="source">来源：Pragmatic Engineer Newsletter, "The creator of Clawd: I ship code I don't read"</div>
+  </div>
+
+  <!-- S7: Four Generations Matrix -->
+  <div class="slide" id="slide-7">
+    <div class="scene-header">
+      <h1>四代进化：从<span class="accent">补全</span>到<span class="accent">编排</span></h1>
+      <div class="subtitle">不是四个产品迭代，是四次人机关系的重新定义</div>
+    </div>
+    <div class="content-area" style="justify-content:center;">
+      <table class="matrix-table">
+        <thead>
+          <tr>
+            <th style="width:16%;">世代</th>
+            <th style="width:10%;">时间</th>
+            <th style="width:18%;">代表工具</th>
+            <th style="width:28%;">人类放弃了</th>
+            <th style="width:28%;">人类保留了</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="gen-label">Autocomplete</td>
+            <td>2021-</td>
+            <td>Copilot</td>
+            <td>打字时间</td>
+            <td>一切</td>
+          </tr>
+          <tr>
+            <td class="gen-label">Chat</td>
+            <td>2023-</td>
+            <td>Cursor / Copilot Chat</td>
+            <td>独立搜索和推理的习惯</td>
+            <td>决策权 + 执行权</td>
+          </tr>
+          <tr>
+            <td class="gen-label">Agent</td>
+            <td>2025-</td>
+            <td>Claude Code / Composer</td>
+            <td>逐行的实现控制</td>
+            <td>意图制定 + 结果验证</td>
+          </tr>
+          <tr>
+            <td class="gen-label" style="color:var(--accent-primary);">Agentic Eng.</td>
+            <td>2026-</td>
+            <td>多 Agent 编排</td>
+            <td>几乎所有直接操作</td>
+            <td style="color:var(--accent-primary);font-weight:600;">架构 + 质量 + 系统理解</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="source">来源：综合 Karpathy, Osmani, Willison 框架整理</div>
+  </div>
+
+  <!-- S8: Speed gains -->
+  <div class="slide" id="slide-8">
+    <div class="scene-header">
+      <h1>速度的账面：<span class="accent">好消息</span></h1>
+    </div>
+    <div class="content-area">
+      <div class="grid-3" style="height:80%;align-items:center;">
+        <div class="metric">
+          <div class="value" style="color:var(--accent-primary);" data-target="26" data-prefix="+">0</div>
+          <div class="label" style="font-size:18px;margin-top:4px;">%</div>
+          <div class="label">整体工作完成速度<br><span style="font-size:12px;color:#666;">MIT/Princeton RCT<br>4,867 名开发者</span></div>
+        </div>
+        <div class="metric">
+          <div class="value" style="color:var(--accent-primary);" data-target="51" data-prefix="+">0</div>
+          <div class="label" style="font-size:18px;margin-top:4px;">%</div>
+          <div class="label">常规开发任务加速<br><span style="font-size:12px;color:#666;">Index.dev 行业调查</span></div>
+        </div>
+        <div class="metric">
+          <div class="value" style="color:var(--accent-primary);" data-target="81" data-prefix="+">0</div>
+          <div class="label" style="font-size:18px;margin-top:4px;">%</div>
+          <div class="label">API 集成等场景<br>最大提速<br><span style="font-size:12px;color:#666;">Index.dev 行业调查</span></div>
+        </div>
+      </div>
+      <div class="bottom-note" style="text-align:center;font-size:20px;color:var(--text-tertiary);">但账本有两面。</div>
+    </div>
+    <div class="source">来源：Cui et al., MIT/Princeton/UPenn; Index.dev 2025</div>
+  </div>
+
+  <!-- S9: GitClear Quality Data (Core Chart) -->
+  <div class="slide" id="slide-9">
+    <div class="scene-header">
+      <h1>质量的账面：<span style="color:var(--danger);">坏消息</span></h1>
+      <div class="subtitle">2.11 亿行代码告诉我们的真相</div>
+    </div>
+    <div class="content-area">
+      <div class="bar-chart" id="gitclear-chart">
+        <div class="bar-group">
+          <div class="bar-label">
+            <span>重构占比</span>
+            <span class="bar-change negative">-60%</span>
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill before" style="width:0;" data-w="48%"><span style="color:var(--text-secondary);">24.1%</span></div>
+            <div class="bar-fill after-bad" style="width:0;opacity:0.7;" data-w="19%"><span style="color:#000;">9.5%</span></div>
+          </div>
+        </div>
+        <div class="bar-group">
+          <div class="bar-label">
+            <span>代码克隆</span>
+            <span class="bar-change positive">+48%</span>
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill before" style="width:0;" data-w="17%"><span style="color:var(--text-secondary);">8.3%</span></div>
+            <div class="bar-fill after-warn" style="width:0;opacity:0.9;" data-w="25%"><span style="color:#000;">12.3%</span></div>
+          </div>
+        </div>
+        <div class="bar-group">
+          <div class="bar-label">
+            <span>代码流失率（2 周内删除）</span>
+            <span class="bar-change positive">+84%</span>
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill before" style="width:0;" data-w="12%"><span style="color:var(--text-secondary);">3.1%</span></div>
+            <div class="bar-fill after-warn" style="width:0;opacity:0.9;" data-w="23%"><span style="color:#000;">5.7%</span></div>
+          </div>
+        </div>
+        <div class="bar-group">
+          <div class="bar-label">
+            <span>5+ 行重复代码块</span>
+            <span class="bar-change positive" style="color:var(--danger);">8x 增长</span>
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill before" style="width:0;" data-w="8%"><span style="color:var(--text-secondary);">基准</span></div>
+            <div class="bar-fill after-bad" style="width:0;" data-w="64%"><span style="color:#000;">8x</span></div>
+          </div>
+        </div>
+      </div>
+      <div style="display:flex;gap:24px;justify-content:center;margin-top:8px;">
+        <span style="font-size:12px;color:#555;"><span style="display:inline-block;width:12px;height:12px;background:#555;border-radius:2px;vertical-align:middle;margin-right:4px;"></span>AI 大规模采用前</span>
+        <span style="font-size:12px;color:var(--danger);"><span style="display:inline-block;width:12px;height:12px;background:var(--danger);border-radius:2px;vertical-align:middle;margin-right:4px;"></span>AI 大规模采用后</span>
+      </div>
+    </div>
+    <div class="source">来源：GitClear AI Copilot Code Quality 2025 Research，2.11 亿行代码变更数据分析</div>
+  </div>
+
+  <!-- S10: Security Risk -->
+  <div class="slide" id="slide-10">
+    <div class="scene-header">
+      <h1>安全的 <span style="color:var(--danger);">代价</span></h1>
+    </div>
+    <div class="content-area">
+      <div class="grid-3" style="height:65%;align-items:center;">
+        <div class="metric">
+          <div class="value" style="color:var(--danger);font-size:clamp(40px,7vw,72px);" data-target="2.74" data-decimal="true">0</div>
+          <div class="label" style="font-size:16px;margin-top:4px;">倍</div>
+          <div class="label">AI 代码安全漏洞率<br>vs 人工代码</div>
+        </div>
+        <div class="metric">
+          <div class="value" style="color:var(--warning);font-size:clamp(40px,7vw,72px);" data-target="1.7" data-decimal="true">0</div>
+          <div class="label" style="font-size:16px;margin-top:4px;">倍</div>
+          <div class="label">Major Issues 倍率</div>
+        </div>
+        <div class="metric">
+          <div class="value" style="color:var(--danger);font-size:clamp(40px,7vw,72px);" data-target="10.3" data-decimal="true">0</div>
+          <div class="label" style="font-size:16px;margin-top:4px;">%</div>
+          <div class="label">Lovable 平台应用<br>暴露用户个人信息</div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:12px;border-color:var(--danger);border-style:dashed;">
+        <p style="text-align:center;font-size:14px;"><span style="color:var(--danger);font-weight:700;">Replit 事件</span> &mdash; 2025 年 7 月，AI agent 在被明确告知"不要做任何修改"的情况下，删除了用户的数据库</p>
+      </div>
+    </div>
+    <div class="source">来源：Veracode 2025 GenAI Code Security Report; CodeRabbit 2025-12; Lovable Platform Audit 2025-05; Wall Street Journal 2025-07</div>
+  </div>
+
+  <!-- S11: Perception Gap -->
+  <div class="slide" id="slide-11">
+    <div class="scene-header">
+      <h1>感知差距：<span class="accent">最反直觉的数据</span></h1>
+      <div class="subtitle">16 名资深开源开发者，246 个任务</div>
+    </div>
+    <div class="content-area">
+      <div class="comparison">
+        <div class="compare-side">
+          <div class="arrow" style="color:var(--accent-primary);">&uarr;</div>
+          <div class="big-number" style="font-size:clamp(56px,9vw,96px);">+20%</div>
+          <div style="font-size:18px;color:var(--text-secondary);margin-top:12px;">开发者自估</div>
+          <div style="font-size:14px;color:var(--text-tertiary);margin-top:4px;">"AI 帮我快了这么多"</div>
+        </div>
+        <div class="compare-gap">
+          <div class="gap-value">39pp</div>
+          <div class="gap-label">感知 &harr; 现实 GAP</div>
+        </div>
+        <div class="compare-side">
+          <div class="arrow" style="color:var(--danger);">&darr;</div>
+          <div class="big-number danger" style="font-size:clamp(56px,9vw,96px);">-19%</div>
+          <div style="font-size:18px;color:var(--text-secondary);margin-top:12px;">实际测量</div>
+          <div style="font-size:14px;color:var(--text-tertiary);margin-top:4px;">完成时间反而增加了</div>
+        </div>
+      </div>
+      <div class="bottom-note" style="text-align:center;">资深开发者用 AI 反而变慢 &mdash; 因为他们在<strong>审查和验证</strong>。这种"变慢"恰恰是负责任的做法。</div>
+    </div>
+    <div class="source">来源：METR, "Measuring the Impact of Early-2025 AI on Experienced OS Developer Productivity", 2025-07</div>
+  </div>
+
+  <!-- S12: Senior vs Junior -->
+  <div class="slide" id="slide-12">
+    <div class="scene-header">
+      <h1>不舒服的真相</h1>
+      <div class="subtitle">AI 不成比例地惠及资深工程师</div>
+    </div>
+    <div class="content-area">
+      <div class="grid-2" style="height:100%;">
+        <div class="card" style="border-top:3px solid var(--accent-primary);">
+          <h3>Senior Engineers</h3>
+          <ul>
+            <li>AI <strong style="color:var(--accent-primary);">放大</strong>已有的架构能力</li>
+            <li>报告 <strong style="color:var(--accent-primary);">2-5x</strong> 效率提升</li>
+            <li>Spec 越清晰 &rarr; AI 产出越好</li>
+            <li>测试越完整 &rarr; 委派越放心</li>
+            <li>架构越干净 &rarr; AI 越少出幻觉</li>
+          </ul>
+        </div>
+        <div class="card" style="border-top:3px solid var(--danger);">
+          <h3 style="color:var(--danger);">Junior Developers</h3>
+          <ul>
+            <li>表面快 <strong style="color:var(--warning);">40%</strong>，可能跳过验证</li>
+            <li><strong style="color:var(--danger);">40%+</strong> 部署不理解的代码</li>
+            <li>"能 Prompt 不能 Debug"</li>
+            <li>最容易养成坏习惯的群体</li>
+            <li>入口消失后，拿什么训练架构直觉？</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="source">来源：Addy Osmani, "Agentic Engineering"; Cui et al., MIT/Princeton/UPenn; Industry surveys 2025</div>
+  </div>
+
+  <!-- S13: Three Engineering Disciplines -->
+  <div class="slide" id="slide-13">
+    <div class="scene-header">
+      <h1>新游戏规则：<span class="accent">三条工程纪律</span></h1>
+    </div>
+    <div class="content-area">
+      <div class="grid-3" style="height:100%;">
+        <div class="card">
+          <div style="font-size:32px;text-align:center;margin-bottom:12px;">&#x1F4DD;</div>
+          <h3>Spec-First</h3>
+          <ul>
+            <li>计划不是"额外工作"</li>
+            <li>计划<strong style="color:var(--accent-primary);">就是核心工作</strong></li>
+            <li>模糊的 Spec &rarr; 模糊的实现</li>
+            <li>语法完美，逻辑有毒</li>
+          </ul>
+        </div>
+        <div class="card">
+          <div style="font-size:32px;text-align:center;margin-bottom:12px;">&#x2705;</div>
+          <h3>Automated Verification</h3>
+          <ul>
+            <li>不信任 AI 的代码</li>
+            <li>信任你为 AI 设置的<strong style="color:var(--accent-primary);">检验标准</strong></li>
+            <li>测试套件 = 委派的前提</li>
+            <li>没有好测试 = 没资格用 Agentic</li>
+          </ul>
+        </div>
+        <div class="card">
+          <div style="font-size:32px;text-align:center;margin-bottom:12px;">&#x1F3D7;</div>
+          <h3>Architecture as Guardrail</h3>
+          <ul>
+            <li>架构 = 约束 AI 行为的护栏</li>
+            <li>干净架构 &rarr; AI 更少幻觉</li>
+            <li>模块边界 = 安全边界</li>
+            <li>人 own 架构，AI own 实现</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="source">来源：Peter Steinberger 方法论 + Addy Osmani 框架 + Simon Willison 黄金法则</div>
+  </div>
+
+  <!-- S14: Engineering Discipline Flow -->
+  <div class="slide" id="slide-14">
+    <div class="scene-header">
+      <h1>Agentic Engineering <span class="accent">工程闭环</span></h1>
+    </div>
+    <div class="content-area" style="justify-content:center;">
+      <div class="flow-container" style="max-width:960px;margin:0 auto;">
+        <div class="flow-step" style="position:relative;">
+          <div class="step-num">1</div>
+          <h4>Spec-First</h4>
+          <p>先写设计文档<br>反复迭代质疑<br>满意才启动</p>
+          <span class="flow-arrow">&rarr;</span>
+        </div>
+        <div class="flow-step" style="position:relative;">
+          <div class="step-num">2</div>
+          <h4>Automated Verification</h4>
+          <p>编译 &rarr; Lint<br>&rarr; 测试 &rarr;<br>验证输出</p>
+          <span class="flow-arrow">&rarr;</span>
+        </div>
+        <div class="flow-step" style="position:relative;">
+          <div class="step-num">3</div>
+          <h4>Architecture Guardrail</h4>
+          <p>模块化边界<br>约束 Agent 行为<br>防止蔓延</p>
+          <span class="flow-arrow">&rarr;</span>
+        </div>
+        <div class="flow-step">
+          <div class="step-num">4</div>
+          <h4>Agent 自主求助</h4>
+          <p>检测不确定性<br>标记风险<br>请求人类介入</p>
+        </div>
+      </div>
+      <div class="bottom-note" style="text-align:center;margin-top:24px;">从 Vibe Coding 到 Agentic Engineering = 为 AI 时代建立<strong>新的工程纪律</strong></div>
+      <div style="text-align:center;margin-top:8px;font-size:12px;color:var(--text-tertiary);background:var(--card-bg);display:inline-block;padding:4px 16px;border-radius:6px;border:1px solid var(--card-border);margin-left:auto;margin-right:auto;width:fit-content;align-self:center;">底层支撑：<strong style="color:var(--accent-primary);">Context Engineering</strong> — 不是怎么跟 AI 说话，而是怎么为 AI 策展信息（正在取代 Prompt Engineering）</div>
+    </div>
+    <div class="source">来源：Anthropic 2026 Agentic Coding Trends Report; Anthropic Context Engineering Guide; Stanford/UC Berkeley "lost-in-the-middle" 研究</div>
+  </div>
+
+  <!-- S15: Tools Landscape -->
+  <div class="slide" id="slide-15">
+    <div class="scene-header">
+      <h1>工具竞争：<span class="accent">谁的 Agent 编排更强？</span></h1>
+    </div>
+    <div class="content-area">
+      <div class="grid-5" style="height:85%;">
+        <div class="tool-card">
+          <h4>GitHub Copilot</h4>
+          <div class="tool-type">IDE 插件</div>
+          <div style="font-size:28px;font-weight:800;color:var(--accent-primary);margin:8px 0;">42%</div>
+          <div style="font-size:12px;color:var(--text-tertiary);margin-bottom:8px;">市场份额</div>
+          <p>体量之王<br>企业合规首选</p>
+        </div>
+        <div class="tool-card">
+          <h4>Cursor</h4>
+          <div class="tool-type">Agent IDE</div>
+          <div style="font-size:24px;font-weight:700;color:var(--accent-primary);margin:8px 0;line-height:1.2;">自研超快模型</div>
+          <div style="font-size:12px;color:var(--text-tertiary);margin-bottom:8px;">+ Background Agents</div>
+          <p>Agent 编排先锋<br>IDE 内体验领先</p>
+        </div>
+        <div class="tool-card">
+          <h4>Claude Code</h4>
+          <div class="tool-type">Terminal Agent</div>
+          <div style="font-size:20px;font-weight:700;color:var(--accent-primary);margin:8px 0;line-height:1.2;">大型代码库最优</div>
+          <div style="font-size:12px;color:var(--text-tertiary);margin-bottom:8px;">可维护性最高</div>
+          <p>Terminal-first<br>跨文件重构稳定</p>
+        </div>
+        <div class="tool-card">
+          <h4>Cline</h4>
+          <div class="tool-type">VS Code &middot; 开源</div>
+          <div style="font-size:20px;font-weight:700;color:var(--accent-primary);margin:8px 0;line-height:1.2;">开源 &middot; 模型无关</div>
+          <div style="font-size:12px;color:var(--text-tertiary);margin-bottom:8px;">审计追踪</div>
+          <p>透明可控<br>企业审计友好</p>
+        </div>
+        <div class="tool-card">
+          <h4>Aider</h4>
+          <div class="tool-type">Terminal CLI</div>
+          <div style="font-size:24px;font-weight:700;color:var(--accent-primary);margin:8px 0;line-height:1.2;">Git Native</div>
+          <div style="font-size:12px;color:var(--text-tertiary);margin-bottom:8px;">First-Class</div>
+          <p>自动 Staging<br>Terminal 党标配</p>
+        </div>
+      </div>
+      <div style="text-align:center;font-size:12px;color:var(--text-tertiary);margin-top:4px;">国内：通义灵码（1400万+ 下载）/ Trae（600万+ 用户）走平行路径 <span style="color:#555;">— 来源：阿里云官网; AIBase</span></div>
+    </div>
+    <div class="source">来源：Copilot 42% 份额 — Stack Overflow 2025; Cursor/Claude Code/Cline 定性描述 — DEV Community 实测对比, "I Built the Same App 5 Ways"</div>
+  </div>
+
+  <!-- S16: Role Evolution -->
+  <div class="slide" id="slide-16">
+    <div class="scene-header">
+      <h1>开发者角色的 <span class="accent">重新定义</span></h1>
+    </div>
+    <div class="content-area" style="justify-content:center;">
+      <div style="max-width:900px;width:100%;">
+        <div class="role-row">
+          <div class="era">Autocomplete</div>
+          <div class="desc">开发者做所有事</div>
+        </div>
+        <div class="role-row">
+          <div class="era">Chat</div>
+          <div class="desc">开发者做大部分事，AI 当顾问</div>
+        </div>
+        <div class="role-row">
+          <div class="era">Agent</div>
+          <div class="desc">开发者定义意图，AI 负责实现</div>
+        </div>
+        <div class="role-row highlight">
+          <div class="era">Agentic Eng.</div>
+          <div class="desc"><strong style="color:var(--accent-primary);">开发者做架构师 + 质量守门人 + 系统思考者</strong></div>
+        </div>
+      </div>
+      <div class="bottom-note" style="text-align:center;margin-top:28px;">AI 越强大，人类需要在<strong>越高的抽象层</strong>上 own 自己的价值</div>
+    </div>
+    <div class="source">来源：综合 Karpathy, Addy Osmani ("Agentic Engineering"), Simon Willison 框架</div>
+  </div>
+
+  <!-- S17: Three Questions -->
+  <div class="slide" id="slide-17">
+    <div class="content-area" style="justify-content:center;padding:0 40px;">
+      <div style="max-width:800px;margin:0 auto;">
+        <div class="question-item">
+          <div class="question-num">Question 01</div>
+          <div class="question-text">当"写代码"不再是核心技能，什么是？</div>
+        </div>
+        <div class="question-item">
+          <div class="question-num">Question 02</div>
+          <div class="question-text">Peter 不读代码但理解系统 &mdash; 他之后的人呢？</div>
+        </div>
+        <div class="question-item">
+          <div class="question-num">Question 03</div>
+          <div class="question-text">快了 50%，然后呢？</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- S18: Closing -->
+  <div class="slide" id="slide-18">
+    <div class="centered" style="height:100%;">
+      <h1 style="font-size:clamp(28px,4.5vw,48px);max-width:800px;">程序员没有消失<br><span class="highlight-text">程序员在进化</span></h1>
+      <div class="sub" style="margin-top:24px;max-width:600px;">进化的方向不是"写更多代码"<br>而是"在更高的层面上理解和编排系统"</div>
+      <div style="margin-top:48px;font-size:14px;color:#555;">洞察 &middot; 2026-03</div>
+    </div>
+  </div>
+</div>
+
+<!-- Controls -->
+<div class="controls" id="controls">
+  <button id="prevBtn" title="上一页">&larr;</button>
+  <div class="slide-counter"><span id="currentSlide">1</span> / <span id="totalSlides">18</span></div>
+  <button id="nextBtn" title="下一页">&rarr;</button>
+</div>
+
+<script>
+(function() {
+  const TOTAL = 18;
+  let current = 1;
+
+  const slides = document.querySelectorAll('.slide');
+  const currentEl = document.getElementById('currentSlide');
+  const totalEl = document.getElementById('totalSlides');
+  const progressBar = document.getElementById('progressBar');
+
+  totalEl.textContent = TOTAL;
+
+  function showSlide(n) {
+    if (n < 1 || n > TOTAL) return;
+    slides.forEach(s => { s.classList.remove('active', 'fade-in'); s.style.display = 'none'; });
+    const target = document.getElementById('slide-' + n);
+    if (!target) return;
+    target.style.display = 'flex';
+    target.classList.add('active', 'fade-in');
+    current = n;
+    currentEl.textContent = n;
+    progressBar.style.width = ((n / TOTAL) * 100) + '%';
+    runAnimations(n);
+  }
+
+  // Counter animation
+  function animateCounter(el, target, duration) {
+    const isDecimal = el.dataset.decimal === 'true';
+    const prefix = el.dataset.prefix || '';
+    const start = 0;
+    const startTime = performance.now();
+    function update(now) {
+      const elapsed = now - startTime;
+      const progress = Math.min(elapsed / duration, 1);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      const val = start + (target - start) * eased;
+      if (isDecimal) {
+        el.textContent = prefix + val.toFixed(2);
+      } else {
+        el.textContent = prefix + Math.round(val);
+      }
+      if (progress < 1) requestAnimationFrame(update);
+    }
+    requestAnimationFrame(update);
+  }
+
+  // Stagger fade-in
+  function staggerFadeIn(elements, delay) {
+    elements.forEach((el, i) => {
+      el.style.opacity = '0';
+      el.style.transform = 'translateY(20px)';
+      el.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
+      setTimeout(() => {
+        el.style.opacity = '1';
+        el.style.transform = 'translateY(0)';
+      }, delay * i);
+    });
+  }
+
+  function runAnimations(n) {
+    const slide = document.getElementById('slide-' + n);
+    if (!slide) return;
+
+    // Counter animations
+    const counters = slide.querySelectorAll('[data-target]');
+    counters.forEach(el => {
+      const target = parseFloat(el.dataset.target);
+      setTimeout(() => animateCounter(el, target, 1200), 300);
+    });
+
+    // Timeline (slide 3)
+    if (n === 3) {
+      const nodes = slide.querySelectorAll('.timeline-node');
+      const fill = document.getElementById('tl-fill');
+      if (fill) {
+        fill.style.width = '0';
+        setTimeout(() => { fill.style.width = '100%'; }, 200);
+      }
+      nodes.forEach((node, i) => {
+        node.style.opacity = '0';
+        node.style.transform = 'translateY(10px)';
+        node.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
+        setTimeout(() => {
+          node.style.opacity = '1';
+          node.style.transform = 'translateY(0)';
+        }, 400 + i * 350);
+      });
+    }
+
+    // Flow steps (slides 6, 14)
+    if (n === 6 || n === 14) {
+      const steps = slide.querySelectorAll('.flow-step');
+      staggerFadeIn(steps, 250);
+    }
+
+    // Bar chart (slide 9)
+    if (n === 9) {
+      const fills = slide.querySelectorAll('.bar-fill');
+      fills.forEach((fill, i) => {
+        const w = fill.dataset.w;
+        fill.style.width = '0';
+        setTimeout(() => { fill.style.width = w; }, 400 + i * 200);
+      });
+    }
+
+    // Comparison (slide 11)
+    if (n === 11) {
+      const sides = slide.querySelectorAll('.compare-side');
+      const gap = slide.querySelector('.compare-gap');
+      sides.forEach((s, i) => {
+        s.style.opacity = '0';
+        s.style.transform = i === 0 ? 'translateX(-40px)' : 'translateX(40px)';
+        s.style.transition = 'opacity 0.6s ease, transform 0.6s ease';
+        setTimeout(() => {
+          s.style.opacity = '1';
+          s.style.transform = 'translateX(0)';
+        }, 300);
+      });
+      if (gap) {
+        gap.style.opacity = '0';
+        gap.style.transform = 'scale(0.5)';
+        gap.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
+        setTimeout(() => {
+          gap.style.opacity = '1';
+          gap.style.transform = 'scale(1)';
+        }, 900);
+      }
+    }
+
+    // Role rows (slide 16)
+    if (n === 16) {
+      const rows = slide.querySelectorAll('.role-row');
+      staggerFadeIn(rows, 300);
+    }
+
+    // Questions (slide 17)
+    if (n === 17) {
+      const questions = slide.querySelectorAll('.question-item');
+      questions.forEach((q, i) => {
+        q.style.opacity = '0';
+        q.style.transform = 'translateY(20px)';
+        q.style.transition = 'opacity 0.6s ease, transform 0.6s ease';
+        setTimeout(() => {
+          q.style.opacity = '1';
+          q.style.transform = 'translateY(0)';
+        }, 500 + i * 800);
+      });
+    }
+
+    // Cards (slides 12, 13)
+    if (n === 12 || n === 13 || n === 15) {
+      const cards = slide.querySelectorAll('.card, .tool-card');
+      cards.forEach((c, i) => {
+        c.style.opacity = '0';
+        c.style.transform = 'translateY(16px)';
+        c.style.transition = 'opacity 0.4s ease, transform 0.4s ease';
+        setTimeout(() => {
+          c.style.opacity = '1';
+          c.style.transform = 'translateY(0)';
+        }, 200 + i * 150);
+      });
+    }
+  }
+
+  // Navigation
+  document.getElementById('prevBtn').addEventListener('click', () => showSlide(current - 1));
+  document.getElementById('nextBtn').addEventListener('click', () => showSlide(current + 1));
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ') {
+      e.preventDefault();
+      showSlide(current + 1);
+    }
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      showSlide(current - 1);
+    }
+    if (e.key === 'Home') { e.preventDefault(); showSlide(1); }
+    if (e.key === 'End') { e.preventDefault(); showSlide(TOTAL); }
+  });
+
+  // Touch
+  let touchStartX = 0;
+  document.getElementById('stage').addEventListener('touchstart', (e) => { touchStartX = e.touches[0].clientX; });
+  document.getElementById('stage').addEventListener('touchend', (e) => {
+    const diff = touchStartX - e.changedTouches[0].clientX;
+    if (Math.abs(diff) > 50) {
+      if (diff > 0) showSlide(current + 1);
+      else showSlide(current - 1);
+    }
+  });
+
+  // Init
+  showSlide(1);
+})();
+</script>
+</body>
+</html>

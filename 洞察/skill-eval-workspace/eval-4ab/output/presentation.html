@@ -1,0 +1,1452 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Agent 的落地时刻</title>
+<style>
+/* ===== 设计令牌 ===== */
+:root {
+  --stage-width: 1920px;
+  --stage-height: 1080px;
+  --stage-max: 1200px;
+  --safe: 60px;
+  --grid: 16px;
+  --title-max: 48px;
+  --subtitle-max: 22px;
+  --card-bg: #2d2d2db3;
+  --card-border: #ffffff1f;
+  --text-primary: #FFFFFF;
+  --text-secondary: #D9D9D9;
+  --text-tertiary: #CCCCCC;
+  --grid-color: #ffffff08;
+  --accent-primary: #00ff88;
+  --accent-secondary: #00d084;
+  --accent-button: #00cc77;
+  --title-size: clamp(28px, 4vw, var(--title-max));
+  --subtitle-size: clamp(16px, 1.6vw, var(--subtitle-max));
+  --available-height: calc(var(--stage-max) * 9 / 16 - 2 * var(--safe));
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: #111111;
+  font-family: 'SF Pro Display', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  color: var(--text-primary);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-bottom: 80px;
+}
+
+/* ===== 舞台容器 ===== */
+.stage {
+  width: var(--stage-max);
+  height: calc(var(--stage-max) * 9 / 16);
+  position: relative;
+  margin: 80px auto 0;
+  padding: 0;
+  background: #000000;
+  border: 2px solid #444444;
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+/* ===== 网格背景 ===== */
+.grid-bg {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(var(--grid-color) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-color) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ===== 场景 ===== */
+.scene {
+  position: absolute;
+  inset: 0;
+  padding: var(--safe);
+  display: flex;
+  flex-direction: column;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.scene.active {
+  opacity: 1;
+  pointer-events: all;
+  z-index: 2;
+}
+
+/* ===== 场景头部 ===== */
+.scene-header {
+  height: calc(var(--available-height) * 0.25);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-bottom: 20px;
+}
+
+.scene-title {
+  font-size: var(--title-size);
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.2;
+  letter-spacing: -0.5px;
+}
+
+.scene-subtitle {
+  font-size: var(--subtitle-size);
+  color: var(--text-secondary);
+  margin-top: 10px;
+  line-height: 1.5;
+  font-weight: 400;
+}
+
+/* ===== 内容区域 ===== */
+.content-area {
+  height: calc(var(--available-height) * 0.75);
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+/* ===== 卡片 ===== */
+.card {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 12px;
+  padding: 24px;
+  backdrop-filter: blur(8px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.card-title {
+  font-size: clamp(14px, 1.4vw, 18px);
+  font-weight: 600;
+  color: var(--accent-primary);
+  margin-bottom: 16px;
+  letter-spacing: 0.3px;
+  flex-shrink: 0;
+}
+
+.card-content {
+  flex: 1;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* ===== 标签系统 ===== */
+.card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 12px;
+  flex-shrink: 0;
+}
+
+.tag {
+  background: rgba(0, 255, 136, 0.12);
+  border: 1px solid rgba(0, 255, 136, 0.3);
+  color: var(--accent-primary);
+  font-size: 11px;
+  padding: 3px 10px;
+  border-radius: 20px;
+  letter-spacing: 0.5px;
+  font-weight: 500;
+}
+
+/* ===== 要点条目 ===== */
+.point {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.point-title {
+  font-size: clamp(12px, 1.2vw, 15px);
+  font-weight: 600;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.point-title::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  background: var(--accent-primary);
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.point-desc {
+  font-size: clamp(11px, 1vw, 13px);
+  color: var(--text-tertiary);
+  line-height: 1.5;
+  padding-left: 13px;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* ===== Grid-2 布局 ===== */
+.grid-2-layout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  width: 100%;
+}
+
+/* ===== Grid-3 布局 ===== */
+.grid-3-layout {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 16px;
+  width: 100%;
+}
+
+/* ===== S1: 封面 ===== */
+#scene-1 .cover-container {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  height: 100%;
+  position: relative;
+  z-index: 1;
+}
+
+#scene-1 .cover-title {
+  font-size: clamp(40px, 6vw, 72px);
+  font-weight: 800;
+  color: var(--text-primary);
+  line-height: 1.1;
+  letter-spacing: -1px;
+  position: relative;
+  display: inline-block;
+}
+
+#scene-1 .cover-title .accent {
+  color: var(--accent-primary);
+}
+
+#scene-1 .cover-title-underline {
+  width: 120px;
+  height: 3px;
+  background: linear-gradient(90deg, var(--accent-primary), transparent);
+  margin-top: 16px;
+  border-radius: 2px;
+}
+
+#scene-1 .cover-subtitle {
+  font-size: clamp(16px, 1.8vw, 24px);
+  color: var(--text-secondary);
+  margin-top: 24px;
+  line-height: 1.6;
+  max-width: 600px;
+  font-weight: 300;
+}
+
+#scene-1 .cover-subtitle .emphasis {
+  color: var(--text-primary);
+  font-weight: 500;
+}
+
+#scene-1 .cover-meta {
+  margin-top: 40px;
+  display: flex;
+  gap: 32px;
+  align-items: center;
+}
+
+#scene-1 .meta-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+#scene-1 .meta-label {
+  font-size: 11px;
+  color: var(--text-tertiary);
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  font-weight: 500;
+}
+
+#scene-1 .meta-value {
+  font-size: 13px;
+  color: var(--text-secondary);
+  font-weight: 400;
+}
+
+/* 封面右侧装饰 */
+#scene-1 .deco-code {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 40%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0.08;
+  font-family: 'Courier New', monospace;
+  font-size: 11px;
+  color: var(--accent-primary);
+  line-height: 1.8;
+  padding: 20px;
+  word-break: break-all;
+  user-select: none;
+}
+
+/* ===== S2: DataFirst ===== */
+.data-first-layout {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 20px;
+  width: 100%;
+  align-items: stretch;
+}
+
+.data-card {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 12px;
+  padding: 28px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  position: relative;
+  overflow: hidden;
+}
+
+.data-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--accent-primary), transparent);
+}
+
+.data-label {
+  font-size: 12px;
+  color: var(--text-tertiary);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  margin-bottom: 12px;
+  font-weight: 500;
+}
+
+.data-number {
+  font-size: clamp(36px, 4.5vw, 56px);
+  font-weight: 800;
+  color: var(--accent-primary);
+  line-height: 1;
+  letter-spacing: -2px;
+  font-variant-numeric: tabular-nums;
+}
+
+.data-unit {
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin-top: 6px;
+  font-weight: 500;
+}
+
+.data-desc {
+  font-size: 12px;
+  color: var(--text-tertiary);
+  margin-top: 12px;
+  line-height: 1.5;
+  flex: 1;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.data-source {
+  font-size: 10px;
+  color: rgba(255,255,255,0.3);
+  margin-top: 12px;
+  letter-spacing: 0.5px;
+}
+
+.data-progress-bar {
+  width: 100%;
+  height: 4px;
+  background: rgba(255,255,255,0.08);
+  border-radius: 2px;
+  margin-top: 16px;
+  overflow: hidden;
+}
+
+.data-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent-primary), var(--accent-secondary));
+  border-radius: 2px;
+  width: 0%;
+  transition: width 1.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.data-conclusion {
+  width: 100%;
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-secondary);
+  font-style: italic;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--card-border);
+  letter-spacing: 0.5px;
+}
+
+/* ===== S3: Grid-2 with Chart ===== */
+.reliability-number {
+  font-size: clamp(60px, 8vw, 96px);
+  font-weight: 900;
+  color: #ff6b35;
+  line-height: 1;
+  letter-spacing: -4px;
+  text-align: center;
+  margin-bottom: 8px;
+}
+
+.reliability-label {
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin-bottom: 20px;
+}
+
+.reliability-source {
+  text-align: center;
+  font-size: 11px;
+  color: rgba(255,255,255,0.3);
+  margin-bottom: 16px;
+}
+
+/* 进度环 */
+.progress-ring-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-direction: column;
+  padding: 8px 0 4px;
+}
+
+.progress-ring-svg {
+  transform: rotate(-90deg);
+  overflow: visible;
+}
+
+.progress-ring-bg {
+  fill: none;
+  stroke: rgba(255,255,255,0.08);
+  stroke-width: 8;
+}
+
+.progress-ring-fill {
+  fill: none;
+  stroke: #ff6b35;
+  stroke-width: 8;
+  stroke-linecap: round;
+  stroke-dasharray: 283;
+  stroke-dashoffset: 283;
+  transition: stroke-dashoffset 2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ring-center-text {
+  position: absolute;
+  font-size: 28px;
+  font-weight: 800;
+  color: #ff6b35;
+  letter-spacing: -1px;
+}
+
+.ring-wrapper {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+/* ===== S4: Grid-3 ===== */
+/* 继承 grid-3-layout */
+
+/* ===== S5: Statement ===== */
+#scene-5 .statement-container {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  height: 100%;
+  max-width: 800px;
+}
+
+#scene-5 .statement-title {
+  font-size: clamp(48px, 7vw, 80px);
+  font-weight: 900;
+  color: var(--accent-primary);
+  line-height: 1.05;
+  letter-spacing: -2px;
+  margin-bottom: 40px;
+}
+
+#scene-5 .principle {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--card-border);
+  opacity: 0;
+}
+
+#scene-5 .principle:last-of-type {
+  border-bottom: none;
+}
+
+#scene-5 .principle-num {
+  font-size: 13px;
+  color: var(--accent-primary);
+  font-weight: 700;
+  letter-spacing: 1px;
+  min-width: 24px;
+  margin-top: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+#scene-5 .principle-text {
+  font-size: clamp(14px, 1.4vw, 17px);
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+
+#scene-5 .principle-text strong {
+  color: var(--text-primary);
+}
+
+#scene-5 .statement-footer {
+  margin-top: 32px;
+  padding-top: 20px;
+  font-size: 12px;
+  color: var(--text-tertiary);
+  line-height: 1.6;
+  opacity: 0;
+  letter-spacing: 0.3px;
+}
+
+#scene-5 .statement-footer .footer-path {
+  color: var(--accent-secondary);
+  font-weight: 500;
+}
+
+/* ===== 幕次指示器 ===== */
+.scene-indicator {
+  position: absolute;
+  bottom: 20px;
+  right: 24px;
+  font-size: 11px;
+  color: rgba(255,255,255,0.25);
+  letter-spacing: 1.5px;
+  font-variant-numeric: tabular-nums;
+  z-index: 10;
+}
+
+/* ===== 导航控件 ===== */
+.nav-container {
+  position: fixed;
+  right: 50%;
+  bottom: 20px;
+  transform: translateX(calc(var(--stage-max) / 2 + 20px));
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(0,0,0,0.8);
+  border: 1px solid #333;
+  border-radius: 40px;
+  padding: 10px 16px;
+  backdrop-filter: blur(12px);
+}
+
+.nav-btn {
+  background: transparent;
+  border: 1px solid rgba(255,255,255,0.15);
+  color: var(--text-secondary);
+  font-size: 14px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: inherit;
+}
+
+.nav-btn:hover {
+  background: rgba(0, 255, 136, 0.1);
+  border-color: var(--accent-primary);
+  color: var(--accent-primary);
+}
+
+.nav-btn:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.nav-dots {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.nav-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.2);
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.nav-dot.active {
+  background: var(--accent-primary);
+  width: 18px;
+  border-radius: 3px;
+}
+
+.nav-counter {
+  font-size: 12px;
+  color: var(--text-tertiary);
+  min-width: 36px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.5px;
+}
+
+.pdf-btn {
+  background: transparent;
+  border: 1px solid rgba(255,255,255,0.15);
+  color: var(--text-secondary);
+  font-size: 11px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 20px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-family: inherit;
+  letter-spacing: 0.5px;
+  margin-left: 4px;
+}
+
+.pdf-btn:hover {
+  background: rgba(0, 255, 136, 0.1);
+  border-color: var(--accent-primary);
+  color: var(--accent-primary);
+}
+
+/* ===== 动画基础类 ===== */
+.fade-in {
+  opacity: 0;
+}
+
+.slide-in-left {
+  opacity: 0;
+  transform: translateX(-30px);
+}
+
+.zoom-in {
+  opacity: 0;
+  transform: scale(0.92);
+}
+
+.word {
+  display: inline-block;
+  opacity: 0;
+  transform: translateY(12px);
+}
+
+/* ===== 可及性 ===== */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0,0,0,0);
+  white-space: nowrap;
+  border-width: 0;
+}
+</style>
+</head>
+<body>
+
+<!-- 舞台 -->
+<div class="stage" id="stage" role="main" aria-label="AI Agent 的落地时刻 演示文稿">
+
+  <!-- 网格背景 -->
+  <div class="grid-bg" aria-hidden="true"></div>
+
+  <!-- ===== S1: 封面 ===== -->
+  <section class="scene active" id="scene-1" aria-label="幕1: 封面">
+    <div class="cover-container">
+      <div class="cover-title" id="s1-title" aria-label="AI Agent 的落地时刻">
+        <span class="word">AI</span> <span class="word">Agent</span> <span class="word">的</span><span class="word accent">落地</span><span class="word">时刻</span>
+      </div>
+      <div class="cover-title-underline fade-in" id="s1-underline"></div>
+      <div class="cover-subtitle fade-in" id="s1-subtitle">
+        <span class="emphasis">技术已经够用了。</span><br>
+        真正的问题从来不是技术。
+      </div>
+      <div class="cover-meta fade-in" id="s1-meta">
+        <div class="meta-item">
+          <span class="meta-label">主题</span>
+          <span class="meta-value">AI Agent 商业落地 2025</span>
+        </div>
+        <div class="meta-item">
+          <span class="meta-label">日期</span>
+          <span class="meta-value">2026-03-19</span>
+        </div>
+        <div class="meta-item">
+          <span class="meta-label">时长</span>
+          <span class="meta-value">约 10-12 分钟</span>
+        </div>
+      </div>
+    </div>
+    <!-- 右侧装饰代码纹理 -->
+    <div class="deco-code" aria-hidden="true">
+agent.run(task="deploy_agent")
+reliability_score = 0.60
+steps = [research, plan, execute, verify]
+for step in pipeline:
+  result = agent.step(step)
+  if not result.reliable:
+    human.review(result)
+ROI.top_3 = ["software_dev", "docs", "it_support"]
+strategy > tools
+cursor_dau = 1_000_000
+agentforce_growth = 0.40
+metr_accuracy = 0.60
+irreversible_ops = ["email", "payment", "deploy"]
+agent.check_reversibility(op)
+if op.reversible:
+  agent.execute(op)
+else:
+  human.approve(op)
+confidence_per_step = 0.904
+total_10_steps = 0.904**10  # 0.37
+agent = SystemPrompt + ToolPermissions
+context_window = "not the bottleneck"
+trust_gap = reliability_threshold - current_score
+</div>
+    <div class="scene-indicator">01 / 05</div>
+  </section>
+
+  <!-- ===== S2: 落地现状 ===== -->
+  <section class="scene" id="scene-2" aria-label="幕2: 落地现状">
+    <div class="scene-header">
+      <h2 class="scene-title fade-in" id="s2-title">2025 年：Agent 已有实质落地</h2>
+    </div>
+    <div class="content-area">
+      <div style="display:flex; flex-direction:column; width:100%; gap:16px;">
+        <div class="data-first-layout" id="s2-data">
+          <!-- 数据卡片 1 -->
+          <div class="data-card fade-in" id="s2-card1">
+            <div class="data-label">软件开发领域</div>
+            <div class="data-number" id="s2-num1">0</div>
+            <div class="data-unit">万+ 日活用户</div>
+            <div class="data-desc">Cursor Agent 模式（非普通补全），软件开发领域最强落地信号</div>
+            <div class="data-progress-bar">
+              <div class="data-progress-fill" id="s2-bar1"></div>
+            </div>
+            <div class="data-source">Cursor · 2025</div>
+          </div>
+
+          <!-- 数据卡片 2 -->
+          <div class="data-card fade-in" id="s2-card2">
+            <div class="data-label">企业客服 / 销售领域</div>
+            <div class="data-number"><span id="s2-num2">0</span>%</div>
+            <div class="data-unit">Salesforce Agentforce 企业采用同比增长</div>
+            <div class="data-desc">大型企业已批量部署，从 POC 进入生产阶段</div>
+            <div class="data-progress-bar">
+              <div class="data-progress-fill" id="s2-bar2"></div>
+            </div>
+            <div class="data-source">Salesforce Earnings · 2024-11</div>
+          </div>
+
+          <!-- 数据卡片 3 -->
+          <div class="data-card fade-in" id="s2-card3">
+            <div class="data-label">已规模化落地</div>
+            <div class="data-number" id="s2-num3">0</div>
+            <div class="data-unit">核心领域</div>
+            <div class="data-desc">软件开发辅助 + 企业客服，其他领域仍处早期探索阶段</div>
+            <div class="data-progress-bar">
+              <div class="data-progress-fill" id="s2-bar3"></div>
+            </div>
+            <div class="data-source">综合判断 · 2025</div>
+          </div>
+        </div>
+        <div class="data-conclusion fade-in" id="s2-conclusion">
+          不是 POC，是真实的生产部署。
+        </div>
+      </div>
+    </div>
+    <div class="scene-indicator">02 / 05</div>
+  </section>
+
+  <!-- ===== S3: 核心瓶颈 ===== -->
+  <section class="scene" id="scene-3" aria-label="幕3: 核心瓶颈">
+    <div class="scene-header">
+      <h2 class="scene-title fade-in" id="s3-title">可靠性：Agent 的阿喀琉斯之踵</h2>
+    </div>
+    <div class="content-area">
+      <div class="grid-2-layout">
+        <!-- 左侧：图表卡片 -->
+        <div class="card fade-in" id="s3-card-a" style="align-items:center; justify-content:center;">
+          <div class="card-title" style="text-align:center; color:#ff6b35;">10 步任务整体准确率</div>
+          <div class="card-content" style="align-items:center; width:100%;">
+            <div class="ring-wrapper" style="width:130px; height:130px;">
+              <svg class="progress-ring-svg" width="130" height="130" viewBox="0 0 100 100" aria-hidden="true">
+                <circle class="progress-ring-bg" cx="50" cy="50" r="45"/>
+                <circle class="progress-ring-fill" id="s3-ring" cx="50" cy="50" r="45"/>
+              </svg>
+              <div class="ring-center-text" id="s3-pct">60%</div>
+            </div>
+            <div class="reliability-label" style="font-size:12px; color:var(--text-tertiary); margin-top:8px; text-align:center;">
+              METR 基准测试 · 2024-11
+            </div>
+            <div style="background:rgba(255,107,53,0.08); border:1px solid rgba(255,107,53,0.25); border-radius:8px; padding:12px 16px; width:100%; margin-top:8px;">
+              <div style="font-size:12px; color:#ff9a6c; line-height:1.5; text-align:center;">
+                4步任务准确率 ~80%<br>
+                步骤越多，误差累积越严重
+              </div>
+            </div>
+          </div>
+          <div class="card-tags">
+            <span class="tag" style="color:#ff9a6c; background:rgba(255,107,53,0.1); border-color:rgba(255,107,53,0.3);">#可靠性</span>
+            <span class="tag" style="color:#ff9a6c; background:rgba(255,107,53,0.1); border-color:rgba(255,107,53,0.3);">#METR测评</span>
+          </div>
+        </div>
+
+        <!-- 右侧：分析文字 -->
+        <div class="card fade-in" id="s3-card-b">
+          <div class="card-title">为什么 60% 是灾难性的</div>
+          <div class="card-content">
+            <div class="point" id="s3-p1">
+              <div class="point-title">不可逆操作风险</div>
+              <div class="point-desc">发邮件、提交代码、执行支付——一步错全盘错。Agent 的错误不像 bug，没有撤销按钮。</div>
+            </div>
+            <div class="point" id="s3-p2">
+              <div class="point-title">误差累积效应</div>
+              <div class="point-desc">10步任务每步90%准确率，整体仅35%。60%整体准确率意味着人工复核成本极高。</div>
+            </div>
+            <div class="point" id="s3-p3">
+              <div class="point-title">人机协作缺口</div>
+              <div class="point-desc">人类难以预测 Agent 会在哪一步失败，监控成本高，信任建立慢。</div>
+            </div>
+          </div>
+          <div class="card-tags">
+            <span class="tag">#不可逆操作</span>
+            <span class="tag">#误差累积</span>
+            <span class="tag">#人机协作</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="scene-indicator">03 / 05</div>
+  </section>
+
+  <!-- ===== S4: ROI 方向 ===== -->
+  <section class="scene" id="scene-4" aria-label="幕4: ROI方向">
+    <div class="scene-header">
+      <h2 class="scene-title fade-in" id="s4-title">2025 年 ROI 最确定的三个方向</h2>
+      <div class="scene-subtitle fade-in" id="s4-subtitle">绕开不可逆风险，聚焦高容错、高重复、低决策场景</div>
+    </div>
+    <div class="content-area">
+      <div class="grid-3-layout">
+        <!-- 卡片 A -->
+        <div class="card zoom-in" id="s4-card-a">
+          <div class="card-title">软件开发辅助</div>
+          <div class="card-content">
+            <div class="point">
+              <div class="point-title">容错性高</div>
+              <div class="point-desc">代码可 review、可回滚、有 CI/CD 兜底，失败成本极低。</div>
+            </div>
+            <div class="point">
+              <div class="point-title">验证闭环快</div>
+              <div class="point-desc">测试套件即时反馈，Agent 错了马上知道，迭代速度快。</div>
+            </div>
+            <div class="point">
+              <div class="point-title">已有规模验证</div>
+              <div class="point-desc">Cursor 日活 100万+ 是最强现实背书，方法论已成熟。</div>
+            </div>
+          </div>
+          <div class="card-tags">
+            <span class="tag">#最成熟</span>
+            <span class="tag">#低风险</span>
+          </div>
+        </div>
+
+        <!-- 卡片 B -->
+        <div class="card zoom-in" id="s4-card-b">
+          <div class="card-title">结构化文档处理</div>
+          <div class="card-content">
+            <div class="point">
+              <div class="point-title">输出可审查</div>
+              <div class="point-desc">人工复核摘要、翻译结果成本低，质量可控。</div>
+            </div>
+            <div class="point">
+              <div class="point-title">高重复 = 高价值</div>
+              <div class="point-desc">合同审阅、报告生成、数据抽取，体量大、规律性强。</div>
+            </div>
+            <div class="point">
+              <div class="point-title">失败代价有限</div>
+              <div class="point-desc">文档错误可修正，不触发不可逆操作，试错空间大。</div>
+            </div>
+          </div>
+          <div class="card-tags">
+            <span class="tag">#规模化</span>
+            <span class="tag">#可审计</span>
+          </div>
+        </div>
+
+        <!-- 卡片 C -->
+        <div class="card zoom-in" id="s4-card-c">
+          <div class="card-title">内部 IT 支持</div>
+          <div class="card-content">
+            <div class="point">
+              <div class="point-title">受众宽容度高</div>
+              <div class="point-desc">内部员工比外部客户更能接受 Agent 偶尔出错，信任门槛低。</div>
+            </div>
+            <div class="point">
+              <div class="point-title">知识库边界清晰</div>
+              <div class="point-desc">企业内部文档有限，RAG 准确率更高，幻觉风险更低。</div>
+            </div>
+            <div class="point">
+              <div class="point-title">快速验证周期</div>
+              <div class="point-desc">内部部署门槛低，迭代速度快，可快速积累经验值。</div>
+            </div>
+          </div>
+          <div class="card-tags">
+            <span class="tag">#内部先行</span>
+            <span class="tag">#快验证</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="scene-indicator">04 / 05</div>
+  </section>
+
+  <!-- ===== S5: 结论 ===== -->
+  <section class="scene" id="scene-5" aria-label="幕5: 战略结论">
+    <div style="display:flex; flex-direction:column; justify-content:center; height:100%; max-width:820px;">
+      <div class="statement-title" id="s5-title" aria-label="工具不等于战略">
+        <span class="word">工具</span><span class="word" style="color:var(--text-secondary)">不等于</span><span class="word accent">战略</span>
+      </div>
+      <div class="principle" id="s5-p1">
+        <span class="principle-num">01</span>
+        <span class="principle-text"><strong>先想清楚再部署</strong>——你的业务里哪些步骤是不可逆的？在部署 Agent 前先做好风险地图。</span>
+      </div>
+      <div class="principle" id="s5-p2">
+        <span class="principle-num">02</span>
+        <span class="principle-text"><strong>从容错场景开始</strong>——用软件开发和文档处理积累信心，在低风险区域建立团队经验。</span>
+      </div>
+      <div class="principle" id="s5-p3">
+        <span class="principle-num">03</span>
+        <span class="principle-text"><strong>可靠性优先于功能</strong>——一个稳定跑 80% 任务的 Agent，比一个偶尔跑 95% 的更值钱。</span>
+      </div>
+      <div class="statement-footer" id="s5-footer">
+        2025 年 ROI 最确定的路径：
+        <span class="footer-path">软件开发辅助 → 结构化文档处理 → 内部 IT 支持</span>
+      </div>
+    </div>
+    <div class="scene-indicator">05 / 05</div>
+  </section>
+
+</div><!-- /stage -->
+
+<!-- 导航控件（舞台外）-->
+<nav class="nav-container" aria-label="幻灯片导航">
+  <button class="nav-btn" id="btn-prev" aria-label="上一幕" title="上一幕（←）">&#8592;</button>
+  <div class="nav-dots" id="nav-dots" role="tablist" aria-label="幻灯片选择">
+    <div class="nav-dot active" role="tab" aria-label="第1幕" tabindex="0" data-index="0"></div>
+    <div class="nav-dot" role="tab" aria-label="第2幕" tabindex="0" data-index="1"></div>
+    <div class="nav-dot" role="tab" aria-label="第3幕" tabindex="0" data-index="2"></div>
+    <div class="nav-dot" role="tab" aria-label="第4幕" tabindex="0" data-index="3"></div>
+    <div class="nav-dot" role="tab" aria-label="第5幕" tabindex="0" data-index="4"></div>
+  </div>
+  <span class="nav-counter" id="nav-counter" aria-live="polite">1 / 5</span>
+  <button class="nav-btn" id="btn-next" aria-label="下一幕" title="下一幕（→）">&#8594;</button>
+  <button class="pdf-btn" id="btn-pdf" title="导出 PDF">导出 PDF</button>
+</nav>
+
+<script>
+/* ===== GSAP 内嵌（精简版 TweenMax 核心实现） ===== */
+/* 由于不使用外部 CDN，此处实现一个轻量动画引擎 */
+const Anim = {
+  queue: [],
+  running: false,
+
+  /* 创建一个 Promise 化的延时 */
+  delay(ms) {
+    return new Promise(resolve => setTimeout(resolve, ms));
+  },
+
+  /* 对单个或多个元素执行 CSS 过渡动画 */
+  to(elements, duration, props, delay = 0) {
+    return new Promise(resolve => {
+      setTimeout(() => {
+        const els = typeof elements === 'string'
+          ? [...document.querySelectorAll(elements)]
+          : (Array.isArray(elements) ? elements : [elements]);
+
+        if (!els.length || els.every(e => !e)) {
+          resolve();
+          return;
+        }
+
+        const validEls = els.filter(Boolean);
+        let completed = 0;
+
+        validEls.forEach(el => {
+          if (!el) return;
+          el.style.transition = `opacity ${duration}ms cubic-bezier(0.22,1,0.36,1), transform ${duration}ms cubic-bezier(0.22,1,0.36,1)`;
+
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              if (props.opacity !== undefined) el.style.opacity = props.opacity;
+              if (props.x !== undefined) el.style.transform = `translateX(${props.x}px) ${el.style.transform.replace(/translateX\([^)]*\)/,'') || ''}`.trim();
+              if (props.y !== undefined) el.style.transform = `translateY(${props.y}px)`;
+              if (props.scale !== undefined) el.style.transform = `scale(${props.scale})`;
+              if (props.transform !== undefined) el.style.transform = props.transform;
+
+              const onEnd = () => {
+                el.removeEventListener('transitionend', onEnd);
+                completed++;
+                if (completed === validEls.length) resolve();
+              };
+              el.addEventListener('transitionend', onEnd);
+
+              setTimeout(() => {
+                completed++;
+                if (completed === validEls.length) resolve();
+              }, duration + 50);
+            });
+          });
+        });
+      }, delay);
+    });
+  },
+
+  /* stagger: 对一组元素按延迟间隔依次动画 */
+  stagger(elements, duration, props, staggerMs, startDelay = 0) {
+    const els = typeof elements === 'string'
+      ? [...document.querySelectorAll(elements)]
+      : (Array.isArray(elements) ? elements : [elements]);
+    const validEls = els.filter(Boolean);
+    return Promise.all(validEls.map((el, i) =>
+      this.to(el, duration, props, startDelay + i * staggerMs)
+    ));
+  }
+};
+
+/* ===== 数字计数器 ===== */
+function animateCounter(el, target, duration = 1500, suffix = '') {
+  if (!el) return;
+  const start = 0;
+  const startTime = performance.now();
+  const step = (now) => {
+    const elapsed = now - startTime;
+    const progress = Math.min(elapsed / duration, 1);
+    const eased = 1 - Math.pow(1 - progress, 3);
+    const current = Math.round(start + (target - start) * eased);
+    el.textContent = current + suffix;
+    if (progress < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+/* ===== 进度条动画 ===== */
+function animateProgressBar(el, targetPct, delay = 0) {
+  if (!el) return;
+  setTimeout(() => {
+    el.style.width = targetPct + '%';
+  }, delay);
+}
+
+/* ===== 进度环动画 ===== */
+function animateRing(ringEl, percentage, delay = 0) {
+  if (!ringEl) return;
+  const circumference = 2 * Math.PI * 45;
+  ringEl.style.strokeDasharray = circumference;
+  ringEl.style.strokeDashoffset = circumference;
+  setTimeout(() => {
+    ringEl.style.transition = `stroke-dashoffset 2s cubic-bezier(0.22, 1, 0.36, 1)`;
+    ringEl.style.strokeDashoffset = circumference * (1 - percentage / 100);
+  }, delay);
+}
+
+/* ===== Word Dissolve 拆词动画 ===== */
+function wordDissolve(containerEl, duration = 400, staggerMs = 120, startDelay = 0) {
+  if (!containerEl) return Promise.resolve();
+  const words = containerEl.querySelectorAll('.word');
+  if (!words.length) return Promise.resolve();
+  return Anim.stagger([...words], duration, { opacity: 1, transform: 'translateY(0)' }, staggerMs, startDelay);
+}
+
+/* ===== 场景入场动画 ===== */
+async function playSceneAnimation(sceneIndex) {
+  try {
+    switch (sceneIndex) {
+      case 0: await playS1(); break;
+      case 1: await playS2(); break;
+      case 2: await playS3(); break;
+      case 3: await playS4(); break;
+      case 4: await playS5(); break;
+    }
+  } catch(e) {
+    console.warn('Animation error:', e);
+  }
+}
+
+async function playS1() {
+  const title = document.getElementById('s1-title');
+  const underline = document.getElementById('s1-underline');
+  const subtitle = document.getElementById('s1-subtitle');
+  const meta = document.getElementById('s1-meta');
+
+  await wordDissolve(title, 400, 100, 100);
+  await Anim.to(underline, 500, { opacity: 1 }, 0);
+  await Anim.to(subtitle, 600, { opacity: 1 }, 200);
+  await Anim.to(meta, 500, { opacity: 1 }, 300);
+}
+
+async function playS2() {
+  const title = document.getElementById('s2-title');
+  const card1 = document.getElementById('s2-card1');
+  const card2 = document.getElementById('s2-card2');
+  const card3 = document.getElementById('s2-card3');
+  const conclusion = document.getElementById('s2-conclusion');
+
+  if (title) { title.style.opacity = '0'; }
+  if (card1) { card1.style.opacity = '0'; }
+  if (card2) { card2.style.opacity = '0'; }
+  if (card3) { card3.style.opacity = '0'; }
+  if (conclusion) { conclusion.style.opacity = '0'; }
+
+  await Anim.to(title, 500, { opacity: 1 }, 0);
+  await Anim.to(card1, 500, { opacity: 1 }, 200);
+  await Anim.to(card2, 500, { opacity: 1 }, 400);
+  await Anim.to(card3, 500, { opacity: 1 }, 600);
+
+  /* 数字动画 */
+  setTimeout(() => {
+    animateCounter(document.getElementById('s2-num1'), 100, 1500);
+    animateProgressBar(document.getElementById('s2-bar1'), 100);
+  }, 400);
+  setTimeout(() => {
+    animateCounter(document.getElementById('s2-num2'), 40, 1500);
+    animateProgressBar(document.getElementById('s2-bar2'), 40);
+  }, 600);
+  setTimeout(() => {
+    animateCounter(document.getElementById('s2-num3'), 2, 800);
+    animateProgressBar(document.getElementById('s2-bar3'), 33);
+  }, 800);
+
+  await Anim.to(conclusion, 500, { opacity: 1 }, 1200);
+}
+
+async function playS3() {
+  const title = document.getElementById('s3-title');
+  const cardA = document.getElementById('s3-card-a');
+  const cardB = document.getElementById('s3-card-b');
+  const p1 = document.getElementById('s3-p1');
+  const p2 = document.getElementById('s3-p2');
+  const p3 = document.getElementById('s3-p3');
+  const ring = document.getElementById('s3-ring');
+
+  [title, cardA, cardB].forEach(el => { if(el) el.style.opacity = '0'; });
+  [p1, p2, p3].forEach(el => { if(el) el.style.opacity = '0'; });
+
+  await Anim.to(title, 500, { opacity: 1 }, 0);
+  await Anim.to(cardA, 600, { opacity: 1 }, 200);
+
+  setTimeout(() => {
+    animateRing(ring, 60, 0);
+  }, 500);
+
+  await Anim.to(cardB, 600, { opacity: 1 }, 600);
+
+  const pts = [p1, p2, p3].filter(Boolean);
+  await Anim.stagger(pts, 400, { opacity: 1 }, 200, 800);
+}
+
+async function playS4() {
+  const title = document.getElementById('s4-title');
+  const subtitle = document.getElementById('s4-subtitle');
+  const cardA = document.getElementById('s4-card-a');
+  const cardB = document.getElementById('s4-card-b');
+  const cardC = document.getElementById('s4-card-c');
+
+  [title, subtitle, cardA, cardB, cardC].forEach(el => {
+    if (!el) return;
+    el.style.opacity = '0';
+    if (el.classList.contains('zoom-in')) el.style.transform = 'scale(0.92)';
+  });
+
+  await Anim.to(title, 500, { opacity: 1 }, 0);
+  await Anim.to(subtitle, 500, { opacity: 1 }, 200);
+
+  await Anim.to(cardA, 500, { opacity: 1, transform: 'scale(1)' }, 400);
+  await Anim.to(cardB, 500, { opacity: 1, transform: 'scale(1)' }, 600);
+  await Anim.to(cardC, 500, { opacity: 1, transform: 'scale(1)' }, 800);
+}
+
+async function playS5() {
+  const title = document.getElementById('s5-title');
+  const p1 = document.getElementById('s5-p1');
+  const p2 = document.getElementById('s5-p2');
+  const p3 = document.getElementById('s5-p3');
+  const footer = document.getElementById('s5-footer');
+
+  [p1, p2, p3].forEach(el => { if(el) el.style.opacity = '0'; });
+
+  await wordDissolve(title, 400, 150, 0);
+
+  const pts = [p1, p2, p3].filter(Boolean);
+  await Anim.stagger(pts, 500, { opacity: 1 }, 200, 400);
+
+  await Anim.to(footer, 500, { opacity: 1 }, 1600);
+}
+
+/* ===== 重置场景状态 ===== */
+function resetScene(sceneIndex) {
+  const scene = document.getElementById(`scene-${sceneIndex + 1}`);
+  if (!scene) return;
+
+  /* 重置 fade-in 元素 */
+  scene.querySelectorAll('.fade-in').forEach(el => {
+    el.style.opacity = '0';
+    el.style.transition = '';
+  });
+
+  /* 重置 word 元素 */
+  scene.querySelectorAll('.word').forEach(el => {
+    el.style.opacity = '0';
+    el.style.transform = 'translateY(12px)';
+    el.style.transition = '';
+  });
+
+  /* 重置 zoom-in 元素 */
+  scene.querySelectorAll('.zoom-in').forEach(el => {
+    el.style.opacity = '0';
+    el.style.transform = 'scale(0.92)';
+    el.style.transition = '';
+  });
+
+  /* 重置数字 */
+  const numEls = { 's2-num1': '0', 's2-num2': '0', 's2-num3': '0' };
+  Object.entries(numEls).forEach(([id, val]) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = val;
+  });
+
+  /* 重置进度条 */
+  ['s2-bar1','s2-bar2','s2-bar3'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) { el.style.transition = 'none'; el.style.width = '0%'; }
+  });
+
+  /* 重置进度环 */
+  const ring = document.getElementById('s3-ring');
+  if (ring) {
+    const c = 2 * Math.PI * 45;
+    ring.style.transition = 'none';
+    ring.style.strokeDasharray = c;
+    ring.style.strokeDashoffset = c;
+  }
+
+  /* 重置 S5 principles */
+  ['s5-p1','s5-p2','s5-p3','s5-footer'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) { el.style.opacity = '0'; el.style.transition = ''; }
+  });
+}
+
+/* ===== 导航逻辑 ===== */
+const scenes = document.querySelectorAll('.scene');
+const dots = document.querySelectorAll('.nav-dot');
+const btnPrev = document.getElementById('btn-prev');
+const btnNext = document.getElementById('btn-next');
+const counter = document.getElementById('nav-counter');
+let current = 0;
+const total = scenes.length;
+
+function goTo(index) {
+  if (index < 0 || index >= total) return;
+
+  /* 隐藏当前场景 */
+  scenes[current].classList.remove('active');
+  dots[current].classList.remove('active');
+
+  /* 重置目标场景 */
+  resetScene(index);
+
+  current = index;
+
+  /* 显示目标场景 */
+  scenes[current].classList.add('active');
+  dots[current].classList.add('active');
+  counter.textContent = `${current + 1} / ${total}`;
+  btnPrev.disabled = current === 0;
+  btnNext.disabled = current === total - 1;
+
+  /* 播放入场动画 */
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      playSceneAnimation(current);
+    });
+  });
+}
+
+/* 初始化第一幕 */
+btnPrev.disabled = true;
+goTo(0);
+
+/* 按钮事件 */
+btnPrev.addEventListener('click', () => goTo(current - 1));
+btnNext.addEventListener('click', () => goTo(current + 1));
+
+/* 点指示器 */
+dots.forEach((dot, i) => {
+  dot.addEventListener('click', () => goTo(i));
+  dot.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' ') goTo(i);
+  });
+});
+
+/* 键盘导航 */
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ') {
+    e.preventDefault();
+    goTo(current + 1);
+  } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    goTo(current - 1);
+  } else if (e.key >= '1' && e.key <= '5') {
+    goTo(parseInt(e.key) - 1);
+  }
+});
+
+/* 触摸支持 */
+let touchStartX = 0;
+const stage = document.getElementById('stage');
+stage.addEventListener('touchstart', e => {
+  touchStartX = e.touches[0].clientX;
+}, { passive: true });
+stage.addEventListener('touchend', e => {
+  const diff = touchStartX - e.changedTouches[0].clientX;
+  if (Math.abs(diff) > 50) {
+    diff > 0 ? goTo(current + 1) : goTo(current - 1);
+  }
+}, { passive: true });
+
+/* ===== PDF 导出 ===== */
+document.getElementById('btn-pdf').addEventListener('click', async () => {
+  const btn = document.getElementById('btn-pdf');
+  btn.textContent = '生成中...';
+  btn.disabled = true;
+
+  /* 使用 print media 简单导出 */
+  /* 由于无 CDN，此处使用 window.print() 作为 PDF 导出方式 */
+  const printStyle = document.createElement('style');
+  printStyle.id = 'print-style';
+  printStyle.textContent = `
+    @page { size: landscape; margin: 0; }
+    @media print {
+      body { background: #000; padding: 0; margin: 0; }
+      .stage { margin: 0 auto; border: none; border-radius: 0; }
+      .nav-container { display: none !important; }
+      .scene { opacity: 1 !important; pointer-events: none; }
+      .scene:not(.active) { display: none; }
+      .word, .fade-in, .zoom-in, .principle { opacity: 1 !important; transform: none !important; }
+    }
+  `;
+  document.head.appendChild(printStyle);
+
+  /* 逐幕打印 */
+  const origCurrent = current;
+  let printIndex = 0;
+
+  const printNext = () => {
+    if (printIndex >= total) {
+      goTo(origCurrent);
+      document.head.removeChild(printStyle);
+      btn.textContent = '导出 PDF';
+      btn.disabled = false;
+      return;
+    }
+    goTo(printIndex);
+    printIndex++;
+    setTimeout(() => {
+      if (printIndex === total) {
+        setTimeout(() => {
+          window.print();
+          setTimeout(() => {
+            goTo(origCurrent);
+            document.head.removeChild(printStyle);
+            btn.textContent = '导出 PDF';
+            btn.disabled = false;
+          }, 500);
+        }, 800);
+      } else {
+        printNext();
+      }
+    }, 300);
+  };
+
+  /* 先显示最后一幕并打印所有，这里简化为直接 print */
+  /* 在所有元素可见的状态下打印当前幕 */
+  for (let i = 0; i < total; i++) {
+    const s = document.querySelectorAll('.scene')[i];
+    s.querySelectorAll('.word, .fade-in, .zoom-in, .principle, .statement-footer').forEach(el => {
+      el.style.opacity = '1';
+      el.style.transform = 'none';
+    });
+  }
+
+  setTimeout(() => {
+    window.print();
+    setTimeout(() => {
+      document.head.removeChild(printStyle);
+      btn.textContent = '导出 PDF';
+      btn.disabled = false;
+    }, 1000);
+  }, 300);
+});
+</script>
+
+</body>
+</html>

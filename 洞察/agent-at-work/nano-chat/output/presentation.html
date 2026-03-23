@@ -1,0 +1,1575 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>从写代码到写 program.md - Autoresearch 方法论</title>
+    <style>
+        /* ========== CSS Variables ========== */
+        :root {
+            --stage-width: 1920px;
+            --stage-height: 1080px;
+            --stage-max: 1200px;
+            --safe: 60px;
+            --grid: 16px;
+            --title-max: 48px;
+            --subtitle-max: 22px;
+            --card-bg: #2d2d2db3;
+            --card-border: #ffffff1f;
+            --text-primary: #FFFFFF;
+            --text-secondary: #D9D9D9;
+            --text-tertiary: #CCCCCC;
+            --grid-color: #ffffff08;
+            --accent-primary: #00ff88;
+            --accent-secondary: #00d084;
+            --accent-button: #00cc77;
+            --title-size: clamp(28px, 4vw, var(--title-max));
+            --subtitle-size: clamp(16px, 1.6vw, var(--subtitle-max));
+            --available-height: calc(var(--stage-max) * 9 / 16 - 2 * var(--safe));
+        }
+
+        /* ========== Reset & Base ========== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+            background: #000000;
+            color: var(--text-primary);
+            overflow-x: hidden;
+            line-height: 1.6;
+        }
+
+        /* ========== Stage Container ========== */
+        .stage {
+            width: var(--stage-max);
+            height: calc(var(--stage-max) * 9 / 16);
+            position: relative;
+            margin: 80px auto;
+            background: #000000;
+            border: 2px solid #444444;
+            border-radius: 16px;
+            overflow: hidden;
+        }
+
+        /* ========== Scene ========== */
+        .scene {
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            top: 0;
+            left: 0;
+            padding: var(--safe);
+            display: none;
+            flex-direction: column;
+            opacity: 0;
+        }
+
+        .scene.active {
+            display: flex;
+            opacity: 1;
+        }
+
+        /* ========== Grid Background ========== */
+        .scene::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image:
+                repeating-linear-gradient(0deg, var(--grid-color) 0px, var(--grid-color) 1px, transparent 1px, transparent var(--grid)),
+                repeating-linear-gradient(90deg, var(--grid-color) 0px, var(--grid-color) 1px, transparent 1px, transparent var(--grid));
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* ========== Typography ========== */
+        .scene-header {
+            position: relative;
+            z-index: 1;
+            height: calc(var(--available-height) * 0.25);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .scene-title {
+            font-size: var(--title-size);
+            font-weight: 700;
+            color: var(--text-primary);
+            line-height: 1.2;
+            margin-bottom: 12px;
+        }
+
+        .scene-subtitle {
+            font-size: var(--subtitle-size);
+            color: var(--text-secondary);
+            line-height: 1.4;
+            margin-top: 8px;
+        }
+
+        .quote {
+            font-size: clamp(14px, 1.4vw, 18px);
+            color: var(--text-tertiary);
+            font-style: italic;
+            line-height: 1.6;
+            margin-top: 12px;
+            padding-left: 16px;
+            border-left: 2px solid var(--accent-primary);
+        }
+
+        /* ========== Content Area ========== */
+        .content-area {
+            position: relative;
+            z-index: 1;
+            height: calc(var(--available-height) * 0.75);
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        /* ========== Card ========== */
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 8px;
+            padding: 24px;
+            backdrop-filter: blur(10px);
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .card-title {
+            font-size: clamp(16px, 1.8vw, 20px);
+            font-weight: 600;
+            color: var(--accent-primary);
+            margin-bottom: 12px;
+        }
+
+        .card-content {
+            font-size: clamp(12px, 1.3vw, 15px);
+            color: var(--text-secondary);
+            line-height: 1.5;
+            flex: 1;
+            overflow-y: auto;
+        }
+
+        .card-content ul {
+            list-style: none;
+            padding: 0;
+        }
+
+        .card-content li {
+            margin-bottom: 12px;
+            padding-left: 20px;
+            position: relative;
+        }
+
+        .card-content li::before {
+            content: '▸';
+            position: absolute;
+            left: 0;
+            color: var(--accent-primary);
+        }
+
+        .card-content strong {
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+
+        .highlight {
+            color: var(--accent-primary);
+            font-weight: 600;
+        }
+
+        /* ========== Layouts ========== */
+        .split-layout {
+            display: flex;
+            gap: 20px;
+            height: 100%;
+        }
+
+        .split-layout .card {
+            flex: 1;
+        }
+
+        .grid-2-layout {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            height: 100%;
+        }
+
+        .grid-3-layout {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            height: 100%;
+        }
+
+        /* ========== Data Display ========== */
+        .data-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 16px;
+            margin-top: 20px;
+        }
+
+        .data-item {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 8px;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .data-value {
+            font-size: clamp(24px, 3vw, 36px);
+            font-weight: 700;
+            color: var(--accent-primary);
+            margin-bottom: 8px;
+        }
+
+        .data-label {
+            font-size: clamp(12px, 1.2vw, 14px);
+            color: var(--text-secondary);
+        }
+
+        /* ========== Emphasis Box ========== */
+        .emphasis-box {
+            background: linear-gradient(135deg, rgba(0, 255, 136, 0.1), rgba(0, 208, 132, 0.05));
+            border: 1px solid var(--accent-primary);
+            border-radius: 8px;
+            padding: 20px;
+            margin-top: 20px;
+            font-size: clamp(14px, 1.5vw, 18px);
+            color: var(--text-primary);
+            text-align: center;
+            font-weight: 600;
+        }
+
+        /* ========== Flow Diagram ========== */
+        .flow-container {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            height: 100%;
+            justify-content: center;
+        }
+
+        .flow-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .flow-step {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 8px;
+            padding: 16px;
+            flex: 1;
+            text-align: center;
+            font-size: clamp(11px, 1.2vw, 14px);
+            color: var(--text-secondary);
+        }
+
+        .flow-arrow {
+            color: var(--accent-primary);
+            font-size: 20px;
+        }
+
+        .flow-loop {
+            background: rgba(0, 255, 136, 0.1);
+            border: 2px solid var(--accent-primary);
+            border-radius: 8px;
+            padding: 16px;
+            text-align: center;
+            font-size: clamp(12px, 1.3vw, 15px);
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+
+        /* ========== MECE Tree ========== */
+        .mece-container {
+            display: flex;
+            gap: 30px;
+            height: 100%;
+            align-items: center;
+        }
+
+        .mece-root {
+            background: var(--card-bg);
+            border: 2px solid var(--accent-primary);
+            border-radius: 8px;
+            padding: 20px;
+            min-width: 200px;
+            text-align: center;
+        }
+
+        .mece-root-title {
+            font-size: clamp(14px, 1.5vw, 16px);
+            color: var(--accent-primary);
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .mece-branches {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .mece-branch {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 8px;
+            padding: 12px 16px;
+            font-size: clamp(11px, 1.2vw, 13px);
+            color: var(--text-secondary);
+            position: relative;
+        }
+
+        .mece-branch::before {
+            content: '';
+            position: absolute;
+            left: -20px;
+            top: 50%;
+            width: 20px;
+            height: 2px;
+            background: var(--accent-primary);
+        }
+
+        .mece-branch strong {
+            color: var(--text-primary);
+        }
+
+        /* ========== Chart Container ========== */
+        .chart-container {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 8px;
+            padding: 20px;
+            height: calc(var(--available-height) * 0.6);
+            max-height: 400px;
+        }
+
+        /* ========== Recursive Layers ========== */
+        .recursive-container {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            height: 100%;
+            justify-content: center;
+        }
+
+        .recursive-layer {
+            background: var(--card-bg);
+            border-left: 4px solid var(--accent-primary);
+            border-radius: 8px;
+            padding: 16px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .layer-title {
+            font-size: clamp(14px, 1.5vw, 16px);
+            color: var(--accent-primary);
+            font-weight: 600;
+        }
+
+        .layer-content {
+            font-size: clamp(11px, 1.2vw, 13px);
+            color: var(--text-secondary);
+            display: flex;
+            gap: 16px;
+        }
+
+        .layer-content span {
+            flex: 1;
+        }
+
+        /* ========== Controls ========== */
+        .controls {
+            position: fixed;
+            right: 50%;
+            bottom: 20px;
+            transform: translateX(calc(var(--stage-max) / 2 + 20px));
+            z-index: 9999;
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .control-btn {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            color: var(--text-primary);
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+            backdrop-filter: blur(10px);
+        }
+
+        .control-btn:hover {
+            background: var(--accent-button);
+            border-color: var(--accent-primary);
+            transform: translateY(-2px);
+        }
+
+        .page-indicator {
+            color: var(--text-secondary);
+            font-size: 14px;
+            padding: 12px 20px;
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 8px;
+            backdrop-filter: blur(10px);
+        }
+
+        /* ========== Title Scene Special ========== */
+        .title-scene {
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+        }
+
+        .title-scene .scene-title {
+            font-size: clamp(36px, 5vw, 56px);
+            margin-bottom: 24px;
+        }
+
+        .title-scene .scene-subtitle {
+            font-size: clamp(18px, 2vw, 24px);
+            margin-bottom: 40px;
+        }
+
+        /* ========== Comparison Layout ========== */
+        .comparison-container {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            height: 100%;
+        }
+
+        .comparison-section {
+            flex: 1;
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 8px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .comparison-title {
+            font-size: clamp(14px, 1.5vw, 16px);
+            color: var(--accent-primary);
+            font-weight: 600;
+            margin-bottom: 12px;
+        }
+
+        .comparison-content {
+            font-size: clamp(11px, 1.2vw, 13px);
+            color: var(--text-secondary);
+            line-height: 1.6;
+        }
+
+        .flow-diagram {
+            font-family: 'Courier New', monospace;
+            font-size: clamp(10px, 1.1vw, 12px);
+            line-height: 1.8;
+            color: var(--text-tertiary);
+            margin-top: 8px;
+        }
+
+        /* ========== Matrix Table ========== */
+        .matrix-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: clamp(11px, 1.2vw, 13px);
+            margin-bottom: 16px;
+        }
+
+        .matrix-table th,
+        .matrix-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid var(--card-border);
+        }
+
+        .matrix-table th {
+            color: var(--accent-primary);
+            font-weight: 600;
+        }
+
+        .matrix-table td {
+            color: var(--text-secondary);
+        }
+
+        .matrix-table strong {
+            color: var(--text-primary);
+        }
+
+        /* ========== Loop Animation ========== */
+        @keyframes rotate-loop {
+            from {
+                transform: rotate(0deg);
+            }
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .loop-arrow {
+            display: inline-block;
+            animation: rotate-loop 3s linear infinite;
+        }
+
+        /* ========== Scrollbar ========== */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--accent-primary);
+            border-radius: 3px;
+        }
+
+        /* ========== Responsive Adjustments ========== */
+        @media (max-width: 1400px) {
+            .stage {
+                width: 90vw;
+                height: calc(90vw * 9 / 16);
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Stage Container -->
+    <div class="stage">
+
+        <!-- ========== S1: 开场 ========== -->
+        <div class="scene title-scene active" data-scene="1">
+            <div class="scene-header" style="height: auto;">
+                <h1 class="scene-title">从写代码到写 program.md</h1>
+                <p class="scene-subtitle">Autoresearch 如何重新定义研究员的工作</p>
+                <p class="quote">"当研究员不再写代码，而是写研究协议；当一晚上睡觉的时间，agent 跑完 100 次实验——人类的角色已经变了。"</p>
+            </div>
+            <div class="content-area">
+                <div class="data-grid">
+                    <div class="data-item">
+                        <div class="data-value">2 天</div>
+                        <div class="data-label">agent 自主运行</div>
+                    </div>
+                    <div class="data-item">
+                        <div class="data-value">700</div>
+                        <div class="data-label">完整 LLM 训练实验</div>
+                    </div>
+                    <div class="data-item">
+                        <div class="data-value">20</div>
+                        <div class="data-label">有效改进数量</div>
+                    </div>
+                    <div class="data-item">
+                        <div class="data-value">5 min</div>
+                        <div class="data-label">预测 4h 完整训练</div>
+                    </div>
+                    <div class="data-item">
+                        <div class="data-value">11%</div>
+                        <div class="data-label">性能提升 (2.02h → 1.80h)</div>
+                    </div>
+                    <div class="data-item">
+                        <div class="data-value">2 周</div>
+                        <div class="data-label">Karpathy 迭代协议设计</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========== S2: 约束创造自主性 ========== -->
+        <div class="scene" data-scene="2">
+            <div class="scene-header">
+                <h1 class="scene-title">约束创造自主性</h1>
+                <p class="scene-subtitle">agent 能自主运行的前提，恰恰是极其严格的约束</p>
+            </div>
+            <div class="content-area">
+                <div class="split-layout">
+                    <div class="card">
+                        <div class="card-title">Agent 的四大约束</div>
+                        <div class="card-content">
+                            <ul>
+                                <li><strong>只能修改一个文件 (train.py)</strong><br>修改范围可控，diff 可审查</li>
+                                <li><strong>固定 5 分钟时间预算</strong><br>无论改什么，实验都只跑 5 分钟，直接可比</li>
+                                <li><strong>单一评估指标 (val_bpb)</strong><br>越低越好，不需要人类判断"哪个更好"</li>
+                                <li><strong>NEVER STOP 原则</strong><br>人可能在睡觉，不要暂停问人类该不该继续</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">约束的作用</div>
+                        <div class="card-content">
+                            <ul>
+                                <li><strong>可控性</strong><br>diff 可审查，不会产生不可复现的改动</li>
+                                <li><strong>自主性</strong><br>无需人类判断，agent 可以在人类睡觉时持续工作</li>
+                                <li><strong>迭代速度</strong><br>5 分钟实验 × 12 次/小时 = 一晚上 100 次实验</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+                <div class="emphasis-box">
+                    约束不是限制，而是让 agent 能自主运行的前提条件
+                </div>
+            </div>
+        </div>
+
+        <!-- ========== S3: nanochat 载体 ========== -->
+        <div class="scene" data-scene="3">
+            <div class="scene-header">
+                <h1 class="scene-title">nanochat = 完整 LLM 训练全栈 + autoresearch 理想载体</h1>
+                <p class="scene-subtitle">约 8000 行代码，在一块 GPU 上 $100 / 4 小时训练出能对话的基础模型</p>
+            </div>
+            <div class="content-area">
+                <div class="mece-container">
+                    <div class="mece-root">
+                        <div class="mece-root-title">为什么 nanochat 是理想载体？</div>
+                    </div>
+                    <div class="mece-branches">
+                        <div class="mece-branch"><strong>单文件核心 (train.py)</strong> → agent 修改范围可控，diff 可审查</div>
+                        <div class="mece-branch"><strong>固定时间预算 (5 分钟)</strong> → 实验直接可比，无论 agent 改了什么</div>
+                        <div class="mece-branch"><strong>单一评估指标 (val_bpb)</strong> → 不需要人类判断"哪个更好"</div>
+                        <div class="mece-branch"><strong>无外部依赖</strong> → 消除环境问题导致的 agent 卡住</div>
+                        <div class="mece-branch"><strong>代码简洁可读</strong> → agent 能理解并做出合理修改</div>
+                    </div>
+                </div>
+                <div class="emphasis-box" style="margin-top: 20px; text-align: left; font-size: clamp(12px, 1.3vw, 14px);">
+                    <strong>关键澄清：</strong>Agent 只优化 pretrain 前 5 分钟，通过代理指标预测完整训练效果
+                </div>
+            </div>
+        </div>
+
+        <!-- ========== S4: 三文件架构 ========== -->
+        <div class="scene" data-scene="4">
+            <div class="scene-header">
+                <h1 class="scene-title">三个文件定义新范式</h1>
+                <p class="scene-subtitle">"你不再触碰 Python 文件，而是编程 program.md Markdown 文件——这就是你的'研究组织代码'"</p>
+            </div>
+            <div class="content-area">
+                <div class="grid-3-layout">
+                    <div class="card">
+                        <div class="card-title">prepare.py（只读）</div>
+                        <div class="card-content">
+                            <ul>
+                                <li><strong>角色定位：</strong>实验室的测量仪器</li>
+                                <li><strong>核心功能：</strong>数据准备、评估函数</li>
+                                <li><strong>约束规则：</strong>agent 不可修改</li>
+                                <li><strong>设计目的：</strong>定义 val_bpb 的计算方式和数据集加载逻辑，确保评估标准的一致性</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">train.py（agent 唯一可编辑）</div>
+                        <div class="card-content">
+                            <ul>
+                                <li><strong>角色定位：</strong>实验对象</li>
+                                <li><strong>核心功能：</strong>模型架构、优化器、训练循环</li>
+                                <li><strong>约束规则：</strong>agent 的所有修改都限定在这个文件内</li>
+                                <li><strong>设计目的：</strong>给 agent 一个明确的搜索空间，同时限制其影响范围</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">program.md（人类编辑）</div>
+                        <div class="card-content">
+                            <ul>
+                                <li><strong>角色定位：</strong>研究协议</li>
+                                <li><strong>核心功能：</strong>agent 的工作指令</li>
+                                <li><strong>内容定义：</strong>实验流程、成功标准、异常处理、日志规范</li>
+                                <li><strong>设计目的：</strong>用自然语言编码"研究员的操作手册"</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========== S5: program.md 深度解剖 ========== -->
+        <div class="scene" data-scene="5">
+            <div class="scene-header">
+                <h1 class="scene-title">program.md = 研究协议 DSL</h1>
+                <p class="scene-subtitle">不是简单的 prompt，而是"研究员操作手册"的完整编码</p>
+            </div>
+            <div class="content-area">
+                <div class="split-layout">
+                    <div class="card">
+                        <div class="card-title">Phase 1: Setup（实验准备）</div>
+                        <div class="card-content">
+                            <ol style="list-style: decimal; padding-left: 20px;">
+                                <li>与用户商定 run tag</li>
+                                <li>创建分支 autoresearch/&lt;tag&gt;</li>
+                                <li>读取上下文文件</li>
+                                <li>验证数据就绪</li>
+                                <li>初始化 results.tsv</li>
+                            </ol>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">Phase 2: Experiment Loop（核心循环）</div>
+                        <div class="card-content">
+                            <ol style="list-style: decimal; padding-left: 20px;">
+                                <li>检查 git 状态</li>
+                                <li>修改 train.py（提出假设 + 实现）</li>
+                                <li>git commit（记录实验）</li>
+                                <li>运行实验：uv run train.py</li>
+                                <li>提取结果：grep val_bpb run.log</li>
+                                <li>如果改善 → 保留 commit</li>
+                                <li>如果没改善 → git reset 回退</li>
+                                <li><strong>LOOP FOREVER</strong></li>
+                            </ol>
+                        </div>
+                    </div>
+                </div>
+                <div class="card" style="margin-top: 20px; flex: 0;">
+                    <div class="card-title">关键设计决策</div>
+                    <div class="card-content" style="display: flex; gap: 16px;">
+                        <span><strong>NEVER STOP：</strong>对研究员韧性的编码（think harder）</span>
+                        <span><strong>Simplicity Criterion：</strong>技术债的预防（简洁性优先）</span>
+                        <span><strong>异常处理分层：</strong>区分可修复的小问题 vs 应该放弃的错误方向</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========== S6: 实验循环机制 ========== -->
+        <div class="scene" data-scene="6">
+            <div class="scene-header">
+                <h1 class="scene-title">Autoresearch 实验循环：自主、韧性、可追溯</h1>
+            </div>
+            <div class="content-area">
+                <div class="flow-container">
+                    <div class="flow-row">
+                        <div class="flow-step">git commit<br>记录实验</div>
+                        <span class="flow-arrow">→</span>
+                        <div class="flow-step">跑实验<br>(5分钟)</div>
+                        <span class="flow-arrow">→</span>
+                        <div class="flow-step">提取 val_bpb</div>
+                        <span class="flow-arrow">→</span>
+                        <div class="flow-step">判断：改善了吗？</div>
+                    </div>
+                    <div class="flow-row">
+                        <div class="flow-step" style="background: rgba(0, 255, 136, 0.1); border-color: var(--accent-primary);">YES<br>保留 commit<br>推进分支</div>
+                        <span class="flow-arrow"></span>
+                        <div class="flow-loop">LOOP FOREVER</div>
+                        <span class="flow-arrow"></span>
+                        <div class="flow-step" style="background: rgba(255, 100, 100, 0.1); border-color: #ff6464;">NO<br>git reset 回退<br>思考新方向</div>
+                    </div>
+                    <div class="card" style="flex: 0; margin-top: 12px;">
+                        <div class="card-title">NEVER STOP 原则：遇到瓶颈时</div>
+                        <div class="card-content" style="display: flex; gap: 12px;">
+                            <span>回溯已有结果</span>
+                            <span>重新审视代码</span>
+                            <span>组合近似成功</span>
+                            <span>尝试更激进方案</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========== S7: 六大改进 ========== -->
+        <div class="scene" data-scene="7">
+            <div class="scene-header">
+                <h1 class="scene-title">六大改进揭示 Agent 的三类能力</h1>
+                <p class="scene-subtitle">这些改进是一个有经验的人类研究员在精心手动调优后依然遗漏的</p>
+            </div>
+            <div class="content-area">
+                <div class="chart-container">
+                    <canvas id="improvementsChart"></canvas>
+                    <div style="margin-top: 20px; display: flex; gap: 30px; justify-content: center; font-size: clamp(12px, 1.2vw, 14px);">
+                        <div><span style="color: #ff6b6b;">●</span> 工程 bug 修复</div>
+                        <div><span style="color: #ffd93d;">●</span> 遗忘的调优</div>
+                        <div><span style="color: #00ff88;">●</span> 系统性优化</div>
+                    </div>
+                </div>
+                <div class="card" style="flex: 0; margin-top: 16px;">
+                    <div class="card-content">
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <div>
+                                <strong>Karpathy 的评价：</strong><br>
+                                "It's not novel, ground-breaking 'research' (yet), but all the adjustments are 'real', I didn't find them manually previously, and they stack up and actually improved nanochat."
+                            </div>
+                            <div style="display: flex; gap: 20px; margin-left: 20px;">
+                                <div><span class="highlight">700</span> 次实验</div>
+                                <div><span class="highlight">20</span> 个有效改进</div>
+                                <div><span class="highlight">~3%</span> 成功率</div>
+                                <div><span class="highlight">11%</span> 性能提升</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========== S8: 性能提升真相 ========== -->
+        <div class="scene" data-scene="8">
+            <div class="scene-header">
+                <h1 class="scene-title">11% 性能提升背后的真相</h1>
+            </div>
+            <div class="content-area">
+                <div class="grid-2-layout">
+                    <div class="chart-container" style="height: 100%;">
+                        <canvas id="performanceChart"></canvas>
+                    </div>
+                    <div class="chart-container" style="height: 100%;">
+                        <canvas id="trainingCurveChart"></canvas>
+                    </div>
+                </div>
+                <div class="emphasis-box" style="margin-top: 16px;">
+                    <strong>代理指标应用：</strong>用前 5 分钟预测完整训练效果，类比测赛车 0-100km/h 加速预测全程性能
+                </div>
+            </div>
+        </div>
+
+        <!-- ========== S9: 范式转移 ========== -->
+        <div class="scene" data-scene="9">
+            <div class="scene-header">
+                <h1 class="scene-title">从"做实验"到"设计实验协议"</h1>
+                <p class="scene-subtitle">人类研究员的核心能力正在转向更高的抽象层级</p>
+            </div>
+            <div class="content-area">
+                <div class="comparison-container">
+                    <div class="comparison-section">
+                        <div class="comparison-title">传统研究流程</div>
+                        <div class="comparison-content">
+                            <div class="flow-diagram">人类 → 提出假设 → 写代码 → 跑实验 → 分析结果 → 迭代</div>
+                            <ul style="margin-top: 12px;">
+                                <li>每个步骤都需要人类参与</li>
+                                <li>一天一次实验</li>
+                                <li>人类的时间投入：每次实验</li>
+                                <li>人类的认知负担：记住所有实验细节</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="comparison-section">
+                        <div class="comparison-title">Autoresearch 流程</div>
+                        <div class="comparison-content">
+                            <div class="flow-diagram">
+人类 → 设计研究协议 (program.md)<br>
+         ↓<br>
+      Agent 自主循环<br>
+         ├→ 提出假设<br>
+         ├→ 写代码<br>
+         ├→ 跑实验<br>
+         ├→ 分析结果<br>
+         └→ 迭代 (LOOP)<br>
+         ↓<br>
+      人类 → 审查结果
+                            </div>
+                            <ul style="margin-top: 12px;">
+                                <li>人类只在两端参与</li>
+                                <li>一晚上 100 次实验</li>
+                                <li>人类的时间投入：设计一次协议</li>
+                                <li>人类的认知负担：定义"好的实验"是什么样的</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+                <div class="card" style="flex: 0; margin-top: 16px;">
+                    <div class="card-title">关键转变</div>
+                    <div class="card-content" style="display: flex; gap: 20px;">
+                        <span><strong>人类的杠杆率：</strong>从"一天一次"到"一晚上 100 次"</span>
+                        <span><strong>人类的迭代对象：</strong>从"实验本身"到"实验协议"</span>
+                        <span><strong>人类的核心能力：</strong>从"执行研究"到"研究如何让 agent 研究"</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========== S10: 元设计迭代 ========== -->
+        <div class="scene" data-scene="10">
+            <div class="scene-header">
+                <h1 class="scene-title">Karpathy 花 2 周时间迭代的不是 nanochat，而是 program.md</h1>
+                <p class="scene-subtitle">"over the last ~2 weeks I almost feel like I've iterated more on the 'meta-setup' where I optimize and tune the agent flows even more than the nanochat repo directly."</p>
+            </div>
+            <div class="content-area">
+                <div class="grid-2-layout">
+                    <div class="card">
+                        <div class="card-title">传统认知</div>
+                        <div class="card-content">
+                            <ul>
+                                <li><strong>研究对象：</strong>nanochat 的代码</li>
+                                <li><strong>优化目标：</strong>训练性能</li>
+                                <li><strong>工作方式：</strong>手动调参、修改架构</li>
+                                <li><strong>时间投入：</strong>每次实验几小时</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">实际情况</div>
+                        <div class="card-content">
+                            <ul>
+                                <li><strong>研究对象：</strong>program.md（元设计）</li>
+                                <li><strong>优化目标：</strong>agent 的研究能力</li>
+                                <li><strong>工作方式：</strong>迭代实验协议、定义约束</li>
+                                <li><strong>时间投入：</strong>2 周持续优化 meta-setup</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+                <div class="emphasis-box" style="margin-top: 20px; text-align: left;">
+                    <strong>设计"让 agent 做研究"的协议，本身就是一项需要深度探索的工作。</strong> program.md 不是一次性写完的规范，而是需要在实践中不断迭代的"元设计"——它定义了实验的边界、成功标准、异常处理策略。人类的核心能力正在向"设计协议"和"迭代协议"转移。
+                </div>
+            </div>
+        </div>
+
+        <!-- ========== S11: 通用化条件 ========== -->
+        <div class="scene" data-scene="11">
+            <div class="scene-header">
+                <h1 class="scene-title">通用化条件矩阵</h1>
+                <p class="scene-subtitle">"any metric you care about that is reasonably efficient to evaluate can be autoresearched"</p>
+            </div>
+            <div class="content-area">
+                <div class="card">
+                    <div class="card-content">
+                        <table class="matrix-table">
+                            <thead>
+                                <tr>
+                                    <th>条件</th>
+                                    <th>说明</th>
+                                    <th>必要性</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><strong>可量化的评估指标</strong></td>
+                                    <td>需要明确的"好/坏"判断标准</td>
+                                    <td>✅ 必须</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>快速评估周期</strong></td>
+                                    <td>单次实验需在分钟级完成</td>
+                                    <td>🔶 高度推荐</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>代理指标可用</strong></td>
+                                    <td>如果完整评估太慢，需要可信的代理指标</td>
+                                    <td>🔁 可替代快速评估</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>搜索空间良定义</strong></td>
+                                    <td>agent 需要知道"改什么"</td>
+                                    <td>✅ 必须</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>改动影响可隔离</strong></td>
+                                    <td>每次修改的效果需要可归因</td>
+                                    <td>🔶 高度推荐</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>实验可复现</strong></td>
+                                    <td>随机性需要可控</td>
+                                    <td>✅ 必须</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="grid-2-layout" style="flex: 0; margin-top: 16px;">
+                    <div class="card">
+                        <div class="card-title">适用场景</div>
+                        <div class="card-content">
+                            <ul>
+                                <li><strong>编译器优化：</strong>编译速度/生成代码性能，秒级评估</li>
+                                <li><strong>Web 性能调优：</strong>Lighthouse 分数，秒级评估</li>
+                                <li><strong>数据库查询优化：</strong>查询延迟/吞吐量，毫秒到秒级</li>
+                                <li><strong>任何有 benchmark suite 的工程领域</strong></li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">不适用场景</div>
+                        <div class="card-content">
+                            <ul>
+                                <li><strong>评估需要人类判断：</strong>文学创作、设计美感</li>
+                                <li><strong>评估周期长：</strong>临床试验、社会学实验</li>
+                                <li><strong>没有明确指标：</strong>探索性基础研究</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========== S12: 辩证视角 ========== -->
+        <div class="scene" data-scene="12">
+            <div class="scene-header">
+                <h1 class="scene-title">约束的双刃剑</h1>
+                <p class="scene-subtitle">约束既是它能工作的原因，也是其天花板的来源</p>
+            </div>
+            <div class="content-area">
+                <div class="split-layout">
+                    <div class="card">
+                        <div class="card-title">约束创造了什么</div>
+                        <div class="card-content">
+                            <ul>
+                                <li><strong>可控性</strong><br>只修改 train.py → diff 可审查</li>
+                                <li><strong>自主性</strong><br>单一评估指标 → 无需人类判断</li>
+                                <li><strong>迭代速度</strong><br>5 分钟实验 × 12 次/小时 = 一晚上 100 次实验</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">约束限制了什么</div>
+                        <div class="card-content">
+                            <ul>
+                                <li><strong>搜索空间的边界</strong><br>agent 只能修改 train.py，无法更换数据集<br><br><span class="highlight">关键发现：</span>nanochat 从 3h → 2h 的最大改进来自数据集更换（FineWeb-edu → NVIDIA ClimbMix），而这恰恰在 agent 的搜索空间之外</li>
+                                <li><strong>固定时间预算的双刃剑</strong><br>结果不能跨平台比较</li>
+                                <li><strong>成功率的真相</strong><br>700 次实验中只有 ~20 个成功，约 3% 成功率</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+                <div style="margin: 20px 0; padding: 15px; background: rgba(255,107,107,0.1); border-left: 3px solid #ff6b6b; font-size: clamp(12px, 1.3vw, 14px); color: var(--text-primary);">
+                    <strong>关键发现：</strong>数据集更换（3h → 2h）的最大改进恰恰在 agent 搜索空间之外
+                </div>
+                <div class="emphasis-box" style="margin-top: 16px;">
+                    autoresearch 在<strong>给定约束条件下做局部优化</strong>，而不是做全局研究。但这也许正是它能工作的原因——<strong>约束创造了可行性</strong>。
+                </div>
+            </div>
+        </div>
+
+        <!-- ========== S13: 社区反响 ========== -->
+        <div class="scene" data-scene="13">
+            <div class="scene-header">
+                <h1 class="scene-title">社区反响：双轨演化</h1>
+                <p class="scene-subtitle">4 万+ Star，两个方向的创新</p>
+            </div>
+            <div class="content-area">
+                <div class="split-layout">
+                    <div class="card">
+                        <div class="card-title">横向扩展：适配不同场景</div>
+                        <div class="card-content">
+                            <ul>
+                                <li><strong>autoresearch@home</strong> — 分布式 GPU 协作</li>
+                                <li><strong>AutoKernel</strong> — CUDA kernel 优化</li>
+                                <li><strong>WebGPU 版</strong> — 浏览器中运行</li>
+                                <li><strong>CPU/Windows 版</strong> — 移除 CUDA 依赖</li>
+                            </ul>
+                            <div style="margin-top: 16px; padding: 12px; background: rgba(255,209,102,0.1); border-left: 3px solid #ffd93d;">
+                                <strong>社区关注：</strong>"我能在自己的硬件上跑吗？"
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">纵向深化：扩展研究能力</div>
+                        <div class="card-content">
+                            <div style="margin-bottom: 16px;">
+                                <strong style="color: var(--accent-primary);">AutoResearchClaw</strong> (UNC AIMING Lab)<br>
+                                <span style="font-size: clamp(11px, 1.2vw, 13px);">
+                                    • 从"优化代码"到"从零生成论文"<br>
+                                    • 23 阶段流程（idea → literature → paper）<br>
+                                    • 85% 成功率（完成度，非发表质量）
+                                </span>
+                            </div>
+                            <div>
+                                <strong style="color: var(--accent-primary);">auto-research skill</strong><br>
+                                <span style="font-size: clamp(11px, 1.2vw, 13px);">
+                                    • 将方法论抽象为通用框架<br>
+                                    • 适用：编译器优化、Web 性能、数据库查询
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="emphasis-box" style="margin-top: 16px;">
+                    <strong>HackerNews 社区洞察：</strong>"真正价值不在 11% 改进，而在 Karpathy 花两周设计 meta-setup——那才是真正的研究"
+                </div>
+            </div>
+        </div>
+
+        <!-- ========== S14: 递归结构 ========== -->
+        <div class="scene" data-scene="14">
+            <div class="scene-header">
+                <h1 class="scene-title">递归的起点</h1>
+                <p class="scene-subtitle">autoresearch 是一个递归结构：用 agent 研究 LLM，训练出的 LLM 成为更好的 agent</p>
+            </div>
+            <div class="content-area">
+                <div class="split-layout">
+                    <div style="flex: 1.5;">
+                        <div class="recursive-container">
+                            <div class="recursive-layer">
+                                <div class="layer-title">第一层：Karpathy 的元研究</div>
+                                <div class="layer-content">
+                                    <span><strong>研究对象：</strong>agent 如何做研究</span>
+                                    <span><strong>产出：</strong>program.md（研究协议 DSL）</span>
+                                    <span><strong>角色：</strong>设计游戏规则</span>
+                                </div>
+                            </div>
+                            <div style="text-align: center; color: var(--accent-primary); font-size: 24px;">↓</div>
+                            <div class="recursive-layer">
+                                <div class="layer-title">第二层：Agent 的对象研究</div>
+                                <div class="layer-content">
+                                    <span><strong>研究对象：</strong>如何更好地训练 LLM</span>
+                                    <span><strong>产出：</strong>train.py 的改进（20 个有效优化）</span>
+                                    <span><strong>角色：</strong>在规则内自主探索</span>
+                                </div>
+                            </div>
+                            <div style="text-align: center; color: var(--accent-primary); font-size: 24px;">↓</div>
+                            <div class="recursive-layer">
+                                <div class="layer-title">第三层：LLM 的自我改进</div>
+                                <div class="layer-content">
+                                    <span><strong>研究对象：</strong>自己（训练出的 LLM）</span>
+                                    <span><strong>产出：</strong>未来可能成为更好的 agent</span>
+                                    <span><strong>角色：</strong>递归的下一层</span>
+                                </div>
+                            </div>
+                            <div style="text-align: center; margin-top: 20px;">
+                                <div style="font-size: 32px; color: var(--accent-primary);" class="loop-arrow">↺</div>
+                                <div style="font-size: clamp(12px, 1.3vw, 14px); color: var(--text-secondary); margin-top: 8px;">循环</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div style="flex: 1;">
+                        <div class="card" style="height: 100%;">
+                            <div class="card-title">Karpathy 的科幻叙事</div>
+                            <div class="card-content">
+                                <p style="font-style: italic; margin-bottom: 16px;">
+                                    "One day, frontier AI research used to be done by meat computers... That era is long gone. Research is now entirely the domain of autonomous swarms of AI agents... The agents claim that we are now in the 10,205th generation of the code base... <strong style="color: var(--accent-primary);">This repo is the story of how it all began.</strong>"
+                                </p>
+                                <div style="margin-top: 16px; font-size: clamp(11px, 1.2vw, 13px);">
+                                    <div style="margin-bottom: 8px;"><strong>"meat computers"</strong> = 人类研究员</div>
+                                    <div style="margin-bottom: 8px;"><strong>"10,205th generation"</strong> = 代码超越人类理解</div>
+                                    <div><strong>"how it all began"</strong> = autoresearch 是递归起点</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========== S15: Agent 能力边界 ========== -->
+        <div class="scene" data-scene="15">
+            <div class="scene-header">
+                <h1 class="scene-title">Agent 的边界：创造 vs 优化</h1>
+                <p class="scene-subtitle">nanochat 的代码大部分是 Karpathy 手写的，但 agent 成功在其上做研究</p>
+            </div>
+            <div class="content-area">
+                <div class="grid-2-layout">
+                    <div class="card">
+                        <div class="card-title">Agent 不能做什么</div>
+                        <div class="card-content">
+                            <ul>
+                                <li><strong>从零创建需要创造力</strong><br>nanochat 的原创代码架构设计</li>
+                                <li><strong>离训练数据分布太远的任务</strong><br>Karpathy："Claude/Codex agent '根本不够用'"</li>
+                                <li><strong>需要突破性洞察的工作</strong><br>发明新范式、提出新理论</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">Agent 擅长做什么</div>
+                        <div class="card-content">
+                            <ul>
+                                <li><strong>在已有框架内迭代优化</strong><br>autoresearch 的实验循环</li>
+                                <li><strong>系统性搜索参数空间</strong><br>找到人类遗漏的配置组合</li>
+                                <li><strong>不知疲倦的重复实验</strong><br>700 次实验，一晚上 100 次</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+                <div class="emphasis-box" style="margin-top: 20px;">
+                    autoresearch 不是要 agent 发明新东西，而是让 agent 在人类设定的约束空间内做系统性搜索。
+                </div>
+            </div>
+        </div>
+
+        <!-- ========== S16: 终章 ========== -->
+        <div class="scene" data-scene="16">
+            <div class="scene-header">
+                <h1 class="scene-title">递归的起点</h1>
+                <p class="scene-subtitle">我们现在站在这个递归的第一层</p>
+            </div>
+            <div class="content-area">
+                <div class="split-layout">
+                    <div class="card">
+                        <div class="card-title">已经发生的转变</div>
+                        <div class="card-content">
+                            <ul>
+                                <li><strong>人类角色</strong><br>从"写代码"到"写 program.md"</li>
+                                <li><strong>研究范式</strong><br>从"做实验"到"设计实验协议"</li>
+                                <li><strong>核心能力</strong><br>从"执行研究"到"研究如何让 agent 研究"</li>
+                                <li><strong>时间杠杆</strong><br>从"一天一次实验"到"一晚上 100 次"</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">Karpathy 的终极愿景</div>
+                        <div class="card-content">
+                            <p style="font-style: italic; margin-bottom: 16px;">
+                                "You spin up a swarm of agents, you have them collaborate to tune smaller models, you promote the most promising ideas to increasingly larger scales, and <strong style="color: var(--accent-primary);">humans (optionally)</strong> contribute on the edges."
+                            </p>
+                            <div style="margin: 16px 0; padding: 16px; background: rgba(0, 255, 136, 0.1); border-left: 3px solid var(--accent-primary); border-radius: 4px;">
+                                <strong style="color: var(--text-primary);">关键词：</strong>
+                                <div style="margin-top: 8px;">
+                                    <span class="highlight">agent swarm</span>：多 agent 并行协作<br>
+                                    <span class="highlight">multi-scale</span>：小模型探索 → 大模型验证<br>
+                                    <span class="highlight">humans (optionally)</span>：人类的参与是可选的
+                                </div>
+                            </div>
+                            <div style="text-align: center; font-size: clamp(14px, 1.5vw, 18px); color: var(--accent-primary); font-weight: 600; margin-top: 16px;">
+                                "All LLM frontier labs will do this. <strong>It's the final boss battle.</strong>"
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="emphasis-box" style="margin-top: 16px; text-align: left;">
+                    autoresearch 最重要的贡献不是 11% 的性能提升，而是它展示了一种新的人机协作范式——<strong>人类设计游戏规则，agent 在规则内自主探索</strong>。这个范式的边界在哪里，我们还不知道。但至少现在，我们有了一个清晰的起点。
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Controls -->
+    <div class="controls">
+        <button class="control-btn" id="prevBtn">← 上一幕</button>
+        <div class="page-indicator">
+            <span id="currentPage">1</span> / <span id="totalPages">16</span>
+        </div>
+        <button class="control-btn" id="nextBtn">下一幕 →</button>
+    </div>
+
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+    <script>
+        // ========== Navigation Logic ==========
+        let currentScene = 1;
+        const totalScenes = 16;
+        const scenes = document.querySelectorAll('.scene');
+
+        function showScene(sceneNumber) {
+            scenes.forEach(scene => {
+                scene.classList.remove('active');
+            });
+            const targetScene = document.querySelector(`[data-scene="${sceneNumber}"]`);
+            if (targetScene) {
+                targetScene.classList.add('active');
+            }
+            document.getElementById('currentPage').textContent = sceneNumber;
+
+            // Initialize charts for specific scenes
+            if (sceneNumber === 7) {
+                initImprovementsChart();
+            } else if (sceneNumber === 8) {
+                initPerformanceChart();
+                initTrainingCurveChart();
+            }
+        }
+
+        document.getElementById('prevBtn').addEventListener('click', () => {
+            if (currentScene > 1) {
+                currentScene--;
+                showScene(currentScene);
+            }
+        });
+
+        document.getElementById('nextBtn').addEventListener('click', () => {
+            if (currentScene < totalScenes) {
+                currentScene++;
+                showScene(currentScene);
+            }
+        });
+
+        // Keyboard navigation
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowLeft' && currentScene > 1) {
+                currentScene--;
+                showScene(currentScene);
+            } else if (e.key === 'ArrowRight' && currentScene < totalScenes) {
+                currentScene++;
+                showScene(currentScene);
+            }
+        });
+
+        document.getElementById('totalPages').textContent = totalScenes;
+
+        // ========== Chart Initialization ==========
+        function initImprovementsChart() {
+            const canvas = document.getElementById('improvementsChart');
+            if (!canvas) return;
+
+            const ctx = canvas.getContext('2d');
+
+            // Destroy existing chart if any
+            if (window.improvementsChartInstance) {
+                window.improvementsChartInstance.destroy();
+            }
+
+            window.improvementsChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: [
+                        'QKnorm 缺少 scaler multiplier',
+                        'Value Embeddings 缺少正则化',
+                        'banded attention 过于保守',
+                        'AdamW betas 配置错误',
+                        'weight decay schedule',
+                        '网络初始化调优'
+                    ],
+                    datasets: [{
+                        label: '改进贡献度',
+                        data: [18, 16, 14, 12, 10, 8],
+                        backgroundColor: [
+                            '#ff6b6b',
+                            '#ff5252',
+                            '#ffd93d',
+                            '#ffc93d',
+                            '#00ff88',
+                            '#00d084'
+                        ],
+                        borderColor: [
+                            '#ff6b6b',
+                            '#ff5252',
+                            '#ffd93d',
+                            '#ffc93d',
+                            '#00ff88',
+                            '#00d084'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.dataset.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    const types = [
+                                        '工程 bug 修复',
+                                        '工程 bug 修复',
+                                        '遗忘的调优',
+                                        '遗忘的调优',
+                                        '系统性优化',
+                                        '系统性优化'
+                                    ];
+                                    label += types[context.dataIndex];
+                                    return label;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            ticks: {
+                                color: '#D9D9D9'
+                            },
+                            grid: {
+                                color: '#ffffff08'
+                            }
+                        },
+                        y: {
+                            ticks: {
+                                color: '#D9D9D9',
+                                font: {
+                                    size: 11
+                                }
+                            },
+                            grid: {
+                                color: '#ffffff08'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function initPerformanceChart() {
+            const canvas = document.getElementById('performanceChart');
+            if (!canvas) return;
+
+            const ctx = canvas.getContext('2d');
+
+            if (window.performanceChartInstance) {
+                window.performanceChartInstance.destroy();
+            }
+
+            window.performanceChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['优化前', '优化后'],
+                    datasets: [{
+                        label: 'Time to GPT-2 (小时)',
+                        data: [2.02, 1.80],
+                        backgroundColor: ['#666666', '#00ff88'],
+                        borderColor: ['#666666', '#00ff88'],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        title: {
+                            display: true,
+                            text: 'Time to GPT-2 对比',
+                            color: '#00ff88',
+                            font: {
+                                size: 16
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                color: '#D9D9D9'
+                            },
+                            grid: {
+                                color: '#ffffff08'
+                            }
+                        },
+                        x: {
+                            ticks: {
+                                color: '#D9D9D9'
+                            },
+                            grid: {
+                                color: '#ffffff08'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function initTrainingCurveChart() {
+            const canvas = document.getElementById('trainingCurveChart');
+            if (!canvas) return;
+
+            const ctx = canvas.getContext('2d');
+
+            if (window.trainingCurveChartInstance) {
+                window.trainingCurveChartInstance.destroy();
+            }
+
+            window.trainingCurveChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: ['0 min', '5 min', '30 min', '2 hours'],
+                    datasets: [
+                        {
+                            label: '差的改动',
+                            data: [4.5, 3.8, 3.2, 2.9],
+                            borderColor: '#666666',
+                            backgroundColor: 'rgba(102, 102, 102, 0.1)',
+                            tension: 0.4
+                        },
+                        {
+                            label: '好的改动',
+                            data: [4.5, 3.2, 2.5, 2.0],
+                            borderColor: '#00ff88',
+                            backgroundColor: 'rgba(0, 255, 136, 0.1)',
+                            tension: 0.4
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            labels: {
+                                color: '#D9D9D9'
+                            }
+                        },
+                        title: {
+                            display: true,
+                            text: '5 分钟预测完整训练',
+                            color: '#00ff88',
+                            font: {
+                                size: 16
+                            }
+                        },
+                        annotation: {
+                            annotations: {
+                                line1: {
+                                    type: 'line',
+                                    xMin: 1,
+                                    xMax: 1,
+                                    borderColor: '#00ff88',
+                                    borderWidth: 2,
+                                    borderDash: [5, 5],
+                                    label: {
+                                        content: '预测分界点',
+                                        enabled: true,
+                                        color: '#00ff88'
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            reverse: true,
+                            title: {
+                                display: true,
+                                text: 'val_bpb (越低越好)',
+                                color: '#D9D9D9'
+                            },
+                            ticks: {
+                                color: '#D9D9D9'
+                            },
+                            grid: {
+                                color: '#ffffff08'
+                            }
+                        },
+                        x: {
+                            title: {
+                                display: true,
+                                text: '时间',
+                                color: '#D9D9D9'
+                            },
+                            ticks: {
+                                color: '#D9D9D9'
+                            },
+                            grid: {
+                                color: '#ffffff08'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Initialize first scene
+        showScene(1);
+    </script>
+</body>
+</html>

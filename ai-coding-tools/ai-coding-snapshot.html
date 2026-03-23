@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Coding 工具全景速览 - 单页信息图</title>
+<style>
+:root {
+  --stage-max: 1200px;
+  --safe: 32px;
+  --grid: 16px;
+  --card-bg: #2d2d2db3;
+  --card-border: #ffffff1f;
+  --text-primary: #FFFFFF;
+  --text-secondary: #D9D9D9;
+  --text-tertiary: #CCCCCC;
+  --grid-color: #ffffff08;
+  --accent-primary: #00ff88;
+  --accent-secondary: #00d084;
+  --warning-color: #ff6b6b;
+  --purple: #bb88ff;
+  --blue: #60a5fa;
+  --yellow: #fbbf24;
+}
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  background: #000;
+  color: var(--text-primary);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  display: flex;
+  justify-content: center;
+  padding: 40px 0;
+}
+
+/* ==================== Stage ==================== */
+.stage {
+  width: var(--stage-max);
+  height: calc(var(--stage-max) * 9 / 16);
+  position: relative;
+  background: #000;
+  border: 2px solid #444;
+  border-radius: 16px;
+  overflow: hidden;
+}
+.grid-bg {
+  position: absolute; inset: 0;
+  background-image:
+    linear-gradient(var(--grid-color) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-color) 1px, transparent 1px);
+  background-size: var(--grid) var(--grid);
+  pointer-events: none;
+}
+.inner {
+  position: relative; z-index: 1;
+  padding: var(--safe);
+  width: 100%; height: 100%;
+  display: flex; flex-direction: column; gap: 8px;
+}
+
+/* ==================== Header ==================== */
+.hdr {
+  display: flex; justify-content: space-between; align-items: baseline;
+  flex-shrink: 0; padding-bottom: 6px; border-bottom: 1px solid #333;
+}
+.hdr-title { font-size: 20px; font-weight: 800; }
+.hdr-title .g { color: var(--accent-primary); }
+.hdr-date { font-size: 10px; color: var(--text-tertiary); }
+
+/* ==================== Product Grid ==================== */
+.products {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+  flex: 1;
+  min-height: 0;
+}
+.p-col {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 8px;
+  padding: 10px;
+  display: flex; flex-direction: column;
+  overflow: hidden;
+}
+.p-name { font-size: 12px; font-weight: 800; color: var(--text-primary); line-height: 1.2; }
+.p-company { font-size: 8px; color: var(--text-tertiary); margin-bottom: 4px; }
+.p-badge {
+  display: inline-block; font-size: 7px; font-weight: 700;
+  padding: 1px 6px; border-radius: 8px; margin-bottom: 6px;
+  align-self: flex-start; letter-spacing: 0.3px;
+}
+.b-term { background: rgba(0,255,136,0.12); color: var(--accent-primary); }
+.b-ide { background: rgba(59,130,246,0.12); color: var(--blue); }
+.b-oss { background: rgba(255,200,0,0.12); color: var(--yellow); }
+.b-multi { background: rgba(155,100,255,0.12); color: var(--purple); }
+.b-plug { background: rgba(200,200,200,0.1); color: #aaa; }
+.b-agf { background: rgba(155,100,255,0.12); color: var(--purple); }
+
+.p-section { margin-bottom: 4px; }
+.p-label {
+  font-size: 7px; font-weight: 700; color: var(--text-tertiary);
+  text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 1px;
+}
+.p-val { font-size: 9.5px; color: var(--text-secondary); line-height: 1.35; }
+.p-val .n { color: var(--accent-primary); font-weight: 700; }
+.p-val .w { color: var(--warning-color); font-weight: 600; }
+
+/* ==================== Revenue Bar ==================== */
+.rev-section {
+  margin-top: auto;
+  padding-top: 5px;
+  border-top: 1px solid #ffffff0a;
+}
+.rev-row {
+  display: flex; align-items: center; gap: 4px;
+  margin-bottom: 3px;
+}
+.rev-label {
+  font-size: 7px; font-weight: 700; color: var(--text-tertiary);
+  text-transform: uppercase; letter-spacing: 0.3px;
+  width: 28px; flex-shrink: 0;
+}
+.rev-bar-track {
+  flex: 1; height: 6px;
+  background: #1a1a1a; border-radius: 3px;
+  overflow: hidden; position: relative;
+}
+.rev-bar-fill {
+  height: 100%; border-radius: 3px;
+  background: var(--accent-primary);
+  transition: width 0.8s ease;
+}
+.rev-bar-fill.blue { background: var(--blue); }
+.rev-bar-fill.dim { background: #66ffaa; }
+.rev-bar-fill.dashed {
+  background: transparent;
+  border: 1px dashed #555;
+  height: 100%; border-radius: 3px;
+  position: absolute; top: 0; left: 0; right: 0;
+}
+.rev-num {
+  font-size: 8px; font-weight: 700; color: var(--accent-primary);
+  white-space: nowrap; min-width: 38px; text-align: right;
+}
+.rev-num.grey { color: #666; font-style: italic; font-weight: 400; }
+
+.share-row {
+  display: flex; align-items: center; gap: 4px;
+}
+.share-block {
+  width: 8px; height: 8px; border-radius: 2px;
+  flex-shrink: 0;
+}
+.share-block.green { background: var(--accent-primary); }
+.share-block.blue { background: var(--blue); }
+.share-block.grey { background: #444; }
+.share-num {
+  font-size: 8px; font-weight: 700; color: var(--text-secondary);
+}
+.share-num .n { color: var(--accent-primary); }
+.share-na { font-size: 8px; color: #555; font-style: italic; }
+
+/* ==================== Trends ==================== */
+.trends {
+  display: flex; gap: 6px; flex-shrink: 0;
+}
+.t-item {
+  flex: 1; background: var(--card-bg);
+  border: 1px solid var(--card-border); border-radius: 6px;
+  padding: 5px 8px;
+}
+.t-item.uncertain { border-color: rgba(155,100,255,0.3); }
+.t-label { font-size: 8px; font-weight: 700; color: var(--text-tertiary); margin-bottom: 1px; }
+.t-label.purple { color: var(--purple); }
+.t-text { font-size: 9px; color: var(--text-secondary); line-height: 1.3; }
+.t-text .n { color: var(--accent-primary); font-weight: 600; }
+.t-text .w { color: var(--warning-color); font-weight: 600; }
+
+/* ==================== Footer ==================== */
+.ftr {
+  display: flex; justify-content: space-between; align-items: center;
+  flex-shrink: 0; padding-top: 4px; border-top: 1px solid #222;
+}
+.ftr-src { font-size: 8px; color: var(--text-tertiary); opacity: 0.5; line-height: 1.3; max-width: 88%; }
+.ftr-badge { font-size: 8px; color: var(--accent-primary); opacity: 0.4; }
+</style>
+</head>
+<body>
+
+<div class="stage">
+  <div class="grid-bg"></div>
+  <div class="inner">
+
+    <!-- Header -->
+    <div class="hdr">
+      <div class="hdr-title">AI Coding 工具<span class="g">全景速览</span></div>
+      <div class="hdr-date">2026.03.15 | 数据截至 2026 年 3 月</div>
+    </div>
+
+    <!-- 6-Column Product Grid -->
+    <div class="products">
+
+      <!-- Claude Code -->
+      <div class="p-col">
+        <div class="p-name">Claude Code</div>
+        <div class="p-company">Anthropic</div>
+        <span class="p-badge b-term">TERMINAL AGENT</span>
+        <div class="p-section">
+          <div class="p-label">特色</div>
+          <div class="p-val">Agent Teams 多Agent协作<br>CLAUDE.md 项目记忆<br>SWE-bench <span class="n">80.8%</span><br>MCP 开放协议 / <span class="n">1M</span> token<br>Token 效率 Cursor 的 <span class="n">1/5.5</span></div>
+        </div>
+        <div class="p-section">
+          <div class="p-label">定价</div>
+          <div class="p-val"><span class="n">$20</span>/月 Pro | <span class="n">$100</span>/月 Max</div>
+        </div>
+        <div class="p-section">
+          <div class="p-label">核心指标</div>
+          <div class="p-val">偏好度 <span class="n">46%</span> 最爱（No.1）<br>Fortune 10 中 <span class="n">8 家</span>使用<br>Microsoft 内部采用</div>
+        </div>
+        <!-- Revenue + Share -->
+        <div class="rev-section">
+          <div class="rev-row">
+            <span class="rev-label">收入</span>
+            <div class="rev-bar-track"><div class="rev-bar-fill" style="width:100%"></div></div>
+            <span class="rev-num">$25亿+</span>
+          </div>
+          <div class="share-row">
+            <span class="rev-label">份额</span>
+            <div class="share-block green"></div>
+            <span class="share-num"><span class="n">~15%</span></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cursor -->
+      <div class="p-col">
+        <div class="p-name">Cursor</div>
+        <div class="p-company">Anysphere</div>
+        <span class="p-badge b-ide">AI-NATIVE IDE</span>
+        <div class="p-section">
+          <div class="p-label">特色</div>
+          <div class="p-val">沉浸式 Tab + Composer<br><span class="n">模型无关</span> Claude/GPT/Gemini<br>Mission Control 多Agent<br>Visual Editor 拖拽编辑<br>估值 <span class="n">$293亿</span></div>
+        </div>
+        <div class="p-section">
+          <div class="p-label">定价</div>
+          <div class="p-val"><span class="n">$20</span>/月 Pro | <span class="n">$200</span>/月 Ultra<br>定价改革：500<span class="w">->225</span>次/$20</div>
+        </div>
+        <div class="p-section">
+          <div class="p-label">核心指标</div>
+          <div class="p-val"><span class="n">700万</span>月活 / 100万日活<br>5万付费团队 / 企业 60%</div>
+        </div>
+        <div class="rev-section">
+          <div class="rev-row">
+            <span class="rev-label">收入</span>
+            <div class="rev-bar-track"><div class="rev-bar-fill" style="width:80%"></div></div>
+            <span class="rev-num">$20亿</span>
+          </div>
+          <div class="share-row">
+            <span class="rev-label">份额</span>
+            <div class="share-block green"></div>
+            <span class="share-num"><span class="n">~18%</span></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- OpenCode -->
+      <div class="p-col">
+        <div class="p-name">OpenCode</div>
+        <div class="p-company">SST</div>
+        <span class="p-badge b-oss">MIT OPEN SOURCE</span>
+        <div class="p-section">
+          <div class="p-label">特色</div>
+          <div class="p-val">完全免费 / <span class="n">BYOK</span><br><span class="n">75+</span> LLM Provider<br>Go 构建 / Bubble Tea TUI<br>零隐私风险 / 零存储<br>AI Coding 的「Linux」</div>
+        </div>
+        <div class="p-section">
+          <div class="p-label">定价</div>
+          <div class="p-val"><span class="n">完全免费</span>（Zen 另计）</div>
+        </div>
+        <div class="p-section">
+          <div class="p-label">核心指标</div>
+          <div class="p-val"><span class="n">120K+</span> GitHub Stars<br><span class="n">500万</span>月活 / 800+ 贡献者</div>
+        </div>
+        <div class="rev-section">
+          <div class="rev-row">
+            <span class="rev-label">收入</span>
+            <div class="rev-bar-track"><div class="rev-bar-fill dim" style="width:2%"></div></div>
+            <span class="rev-num" style="color:#66ffaa;">数百万$</span>
+          </div>
+          <div class="share-row">
+            <span class="rev-label">份额</span>
+            <span class="share-na">-</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- OpenAI Codex -->
+      <div class="p-col">
+        <div class="p-name">OpenAI Codex</div>
+        <div class="p-company">OpenAI</div>
+        <span class="p-badge b-multi">CLI + CLOUD + IDE</span>
+        <div class="p-section">
+          <div class="p-label">特色</div>
+          <div class="p-val">三形态全覆盖<br>Rust 构建 / 三级审批<br>Codex-Spark <span class="n">1000+ t/s</span><br>MCP 服务器 / Cloud 异步<br>可被其他 Agent 调用</div>
+        </div>
+        <div class="p-section">
+          <div class="p-label">定价</div>
+          <div class="p-val">含于 ChatGPT <span class="n">$20</span>/月起<br>Pro <span class="n">$200</span>/月</div>
+        </div>
+        <div class="p-section">
+          <div class="p-label">核心指标</div>
+          <div class="p-val"><span class="n">65K+</span> GitHub Stars<br>8,700 Forks</div>
+        </div>
+        <div class="rev-section">
+          <div class="rev-row">
+            <span class="rev-label">收入</span>
+            <div class="rev-bar-track"><div class="rev-bar-fill dashed"></div></div>
+            <span class="rev-num grey">未独立披露</span>
+          </div>
+          <div class="share-row">
+            <span class="rev-label">份额</span>
+            <span class="share-na">-</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Google Antigravity -->
+      <div class="p-col">
+        <div class="p-name">Google Antigravity</div>
+        <div class="p-company">Google</div>
+        <span class="p-badge b-agf">AGENT-FIRST IDE</span>
+        <div class="p-section">
+          <div class="p-label">特色</div>
+          <div class="p-val">Manager View <span class="n">5路并行</span><br>Artifacts 可验证交付物<br>Browser Subagents 测试<br>多模型：Gemini 3 / Claude<br>Opus 4.6 / GPT-OSS 120B</div>
+        </div>
+        <div class="p-section">
+          <div class="p-label">定价</div>
+          <div class="p-val">AI Pro <span class="n">$19.99</span>/月<br>Credits 制 $25/2500</div>
+        </div>
+        <div class="p-section">
+          <div class="p-label">核心指标</div>
+          <div class="p-val">最具创新 IDE <span class="n">2026</span><br>定价<span class="w">争议</span> / 整合<span class="w">待加强</span></div>
+        </div>
+        <div class="rev-section">
+          <div class="rev-row">
+            <span class="rev-label">收入</span>
+            <div class="rev-bar-track"><div class="rev-bar-fill dashed"></div></div>
+            <span class="rev-num grey">未独立披露</span>
+          </div>
+          <div class="share-row">
+            <span class="rev-label">份额</span>
+            <span class="share-na">-</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- GitHub Copilot -->
+      <div class="p-col">
+        <div class="p-name">GitHub Copilot</div>
+        <div class="p-company">Microsoft</div>
+        <span class="p-badge b-plug">PLATFORM PLUGIN</span>
+        <div class="p-section">
+          <div class="p-label">特色</div>
+          <div class="p-val">生态锁定<br>GitHub + VS Code + Azure<br>企业标配 / 最低价位<br>Fortune 100 <span class="n">90%</span> 渗透<br>偏好度被侵蚀</div>
+        </div>
+        <div class="p-section">
+          <div class="p-label">定价</div>
+          <div class="p-val"><span class="n">$10</span>/月 个人<br>$19/用户/月 企业</div>
+        </div>
+        <div class="p-section">
+          <div class="p-label">核心指标</div>
+          <div class="p-val"><span class="n">2000万+</span>用户<br><span class="n">470万</span>付费</div>
+        </div>
+        <div class="rev-section">
+          <div class="rev-row">
+            <span class="rev-label">收入</span>
+            <div class="rev-bar-track"><div class="rev-bar-fill blue" style="width:40%"></div></div>
+            <span class="rev-num" style="color:var(--blue);">~$10亿</span>
+          </div>
+          <div class="share-row">
+            <span class="rev-label">份额</span>
+            <div class="share-block blue"></div>
+            <span class="share-num"><span class="n">42%</span></span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Trends -->
+    <div class="trends">
+      <div class="t-item">
+        <div class="t-label">判断一</div>
+        <div class="t-text"><span class="n">Agent 取代编辑器</span>成为核心交互界面，编辑器退化为输出展示层</div>
+      </div>
+      <div class="t-item">
+        <div class="t-label">判断二</div>
+        <div class="t-text">第一梯队格局成形（Cursor + Claude Code），<span class="n">2+3</span> 五方角逐<span class="w">尚未定局</span></div>
+      </div>
+      <div class="t-item">
+        <div class="t-label">判断三</div>
+        <div class="t-text">定价从<span class="n">订阅制</span>演化为<span class="n">效果付费</span>（按任务复杂度 / 按成功 PR）</div>
+      </div>
+      <div class="t-item uncertain">
+        <div class="t-label purple">不确定性</div>
+        <div class="t-text">模型同质化速度：同质化利好<span class="n">模型无关</span>，差距拉大利好<span class="n">绑定最强模型</span></div>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="ftr">
+      <div class="ftr-src">来源：Sacra / Business of Apps / Bloomberg / TechCrunch，2026-03；Anthropic Series G，2026-02；opencode.ai / GitHub；行业市场报告 2025；行业分析估算；Google 官方展示</div>
+      <div class="ftr-badge">SNAPSHOT</div>
+    </div>
+
+  </div>
+</div>
+
+</body>
+</html>

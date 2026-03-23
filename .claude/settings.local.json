@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "WebSearch",
+      "Bash(mv:*)",
+      "Bash(wc -l /c/Users/Administrator/洞察/*.md)",
+      "Bash(ls \"C:\\\\Users\\\\Administrator\\\\洞察\\\\.claude\\\\agents\\\\\" 2>/dev/null || echo \"agents dir not found\"; ls \"C:\\\\Users\\\\Administrator\\\\洞察\\\\.claude\\\\\" 2>/dev/null)",
+      "WebFetch(domain:github.com)",
+      "WebFetch(domain:www.anthropic.com)",
+      "Bash(find \"C:\\\\Users\\\\Administrator\\\\洞察\\\\.claude\" -type f -name \"*.md\" -o -name \"*.json\" 2>/dev/null | head -20)",
+      "Bash(find \"C:\\\\Users\\\\Administrator\\\\洞察\" -name \"*.md\" -type f 2>/dev/null | xargs grep -l \"team\\\\|teammate\\\\|Team Lead\" | head -10)",
+      "WebFetch(domain:steipete.me)"
+    ]
+  }
+}

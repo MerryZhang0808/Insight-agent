@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<!--
+---
+项目：AI Coding 影响分析
+阶段：PPT
+版本：v1（独立总结页：P3/P5/P11 核心浓缩）
+日期：2026-03-16
+---
+-->
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>代码不再是程序员的护城河 · 总结 | 洞察</title>
+
+<style>
+  :root {
+    --accent-primary: #00ff88;
+    --accent-secondary: #00ccff;
+    --accent-danger: #ff4444;
+    --accent-warning: #ff8833;
+    --bg-primary: #0a0a0a;
+    --bg-secondary: #111111;
+    --bg-card: #1a1a1a;
+    --text-primary: #ffffff;
+    --text-secondary: #aaaaaa;
+    --text-muted: #555555;
+  }
+
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    background: #000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', system-ui, sans-serif;
+    color: var(--text-primary);
+  }
+
+  /* ===== 舞台：固定 16:9，1200×675 =====  */
+  #stage {
+    width: 1200px;
+    height: 675px;
+    background: var(--bg-primary);
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ===== 顶部标题栏 ===== */
+  #header {
+    flex-shrink: 0;
+    padding: 18px 36px 12px;
+    border-bottom: 1px solid rgba(255,255,255,0.07);
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+  }
+
+  #header .tag {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--accent-primary);
+    background: rgba(0,255,136,0.08);
+    border: 1px solid rgba(0,255,136,0.2);
+    border-radius: 3px;
+    padding: 2px 8px;
+    flex-shrink: 0;
+  }
+
+  #header .main-title {
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--text-primary);
+    line-height: 1.2;
+  }
+
+  #header .main-title em {
+    color: var(--accent-primary);
+    font-style: normal;
+  }
+
+  /* ===== 三列主体 ===== */
+  #columns {
+    flex: 1;
+    display: flex;
+    min-height: 0;
+  }
+
+  .col {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 16px 22px 14px;
+    border-right: 1px solid rgba(255,255,255,0.07);
+    min-width: 0;
+  }
+
+  .col:last-child {
+    border-right: none;
+  }
+
+  /* 列标题 */
+  .col-header {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-bottom: 12px;
+    flex-shrink: 0;
+  }
+
+  .col-icon {
+    font-size: 14px;
+    line-height: 1;
+  }
+
+  .col-label {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+  }
+
+  .col-label.accent { color: var(--accent-primary); }
+  .col-label.secondary { color: var(--accent-secondary); }
+  .col-label.warning { color: var(--accent-warning); }
+
+  /* ===== COL 1：AI 代码渗透率 ===== */
+  .stats-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .stat-block {
+    background: var(--bg-card);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 6px;
+    padding: 10px 14px;
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+
+  .stat-block .num {
+    font-size: 28px;
+    font-weight: 800;
+    color: var(--accent-primary);
+    line-height: 1;
+    flex-shrink: 0;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .stat-block .desc {
+    font-size: 11px;
+    color: var(--text-secondary);
+    line-height: 1.45;
+  }
+
+  .stat-block .desc small {
+    display: block;
+    font-size: 9px;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+
+  .trend-box {
+    margin-top: 10px;
+    background: rgba(0,255,136,0.04);
+    border: 1px solid rgba(0,255,136,0.12);
+    border-radius: 6px;
+    padding: 10px 14px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .trend-label {
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent-primary);
+    opacity: 0.7;
+    margin-bottom: 6px;
+  }
+
+  .trend-line {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 4px;
+  }
+
+  .trend-bar-wrap {
+    flex: 1;
+    height: 4px;
+    background: rgba(255,255,255,0.06);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .trend-bar {
+    height: 100%;
+    background: var(--accent-primary);
+    border-radius: 2px;
+  }
+
+  .trend-year {
+    font-size: 9px;
+    color: var(--text-muted);
+    width: 44px;
+    flex-shrink: 0;
+  }
+
+  .trend-val {
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--accent-primary);
+    width: 30px;
+    text-align: right;
+    flex-shrink: 0;
+  }
+
+  .trend-conclusion {
+    margin-top: 8px;
+    font-size: 10px;
+    color: var(--text-secondary);
+    line-height: 1.5;
+    border-top: 1px solid rgba(255,255,255,0.06);
+    padding-top: 7px;
+  }
+
+  /* ===== COL 2：顶级工程师转向 ===== */
+  .persons-list {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .person-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 7px 10px;
+    border-radius: 5px;
+    background: rgba(255,255,255,0.02);
+    border: 1px solid rgba(255,255,255,0.05);
+    flex-shrink: 0;
+  }
+
+  .person-item.warn {
+    background: rgba(255,136,51,0.04);
+    border-color: rgba(255,136,51,0.12);
+  }
+
+  .person-item.danger {
+    background: rgba(255,68,68,0.04);
+    border-color: rgba(255,68,68,0.12);
+  }
+
+  .p-avatar {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: rgba(0,255,136,0.12);
+    border: 1.5px solid var(--accent-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    font-weight: 800;
+    color: var(--accent-primary);
+    flex-shrink: 0;
+  }
+
+  .p-avatar.warn {
+    background: rgba(255,136,51,0.12);
+    border-color: var(--accent-warning);
+    color: var(--accent-warning);
+  }
+
+  .p-avatar.danger {
+    background: rgba(255,68,68,0.12);
+    border-color: var(--accent-danger);
+    color: var(--accent-danger);
+  }
+
+  .p-content {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .p-name-row {
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 3px;
+  }
+
+  .p-name-row .role {
+    font-weight: 400;
+    color: var(--text-muted);
+    font-size: 9px;
+    margin-left: 5px;
+  }
+
+  .p-quote-line {
+    font-size: 10px;
+    font-style: italic;
+    color: rgba(200,200,200,0.75);
+    line-height: 1.4;
+  }
+
+  .p-quote-line.danger-text {
+    color: rgba(255,140,140,0.85);
+  }
+
+  /* ===== COL 3：技能栈重估 ===== */
+  .skills-compare {
+    display: flex;
+    gap: 10px;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .skills-side {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .skills-side-header {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    padding-bottom: 5px;
+    border-bottom: 1px solid rgba(255,255,255,0.07);
+    margin-bottom: 2px;
+    flex-shrink: 0;
+  }
+
+  .skills-side-header.devalue {
+    color: var(--accent-danger);
+  }
+
+  .skills-side-header.upvalue {
+    color: var(--accent-primary);
+  }
+
+  .skill-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    padding: 5px 8px;
+    border-radius: 4px;
+    flex-shrink: 0;
+  }
+
+  .skill-row.red {
+    background: rgba(255,68,68,0.05);
+    border: 1px solid rgba(255,68,68,0.1);
+  }
+
+  .skill-row.green {
+    background: rgba(0,255,136,0.04);
+    border: 1px solid rgba(0,255,136,0.1);
+  }
+
+  .skill-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    margin-top: 4px;
+    flex-shrink: 0;
+  }
+
+  .skill-dot.red { background: var(--accent-danger); }
+  .skill-dot.green { background: var(--accent-primary); }
+
+  .skill-text {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .skill-name {
+    font-size: 10px;
+    color: var(--text-primary);
+    line-height: 1.35;
+    font-weight: 500;
+  }
+
+  .skill-note {
+    font-size: 9px;
+    color: var(--text-muted);
+    margin-top: 1px;
+  }
+
+  .skill-note.red { color: rgba(255,100,100,0.6); }
+  .skill-note.green { color: rgba(0,200,100,0.6); }
+
+  .beck-note {
+    margin-top: 8px;
+    font-size: 9.5px;
+    font-style: italic;
+    color: var(--text-muted);
+    line-height: 1.45;
+    border-top: 1px solid rgba(255,255,255,0.05);
+    padding-top: 7px;
+    flex-shrink: 0;
+  }
+
+  .beck-note strong {
+    color: rgba(0,255,136,0.6);
+  }
+
+  /* ===== 底部：核心判断 + 来源 ===== */
+  #footer {
+    flex-shrink: 0;
+    border-top: 1px solid rgba(255,255,255,0.07);
+    padding: 10px 36px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .verdict {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--accent-primary);
+    line-height: 1.5;
+    letter-spacing: 0.01em;
+  }
+
+  .verdict::before {
+    content: '❝ ';
+    opacity: 0.5;
+    font-size: 14px;
+  }
+
+  .sources {
+    font-size: 9px;
+    color: var(--text-muted);
+    letter-spacing: 0.02em;
+  }
+
+  .sources span {
+    margin-right: 14px;
+  }
+
+  .sources span::before {
+    content: '· ';
+  }
+
+</style>
+</head>
+<body>
+
+<div id="stage">
+
+  <!-- 顶部标题栏 -->
+  <div id="header">
+    <div class="tag">洞察 · 总结</div>
+    <div class="main-title">代码不再是程序员的<em>护城河</em>——三个核心信号</div>
+  </div>
+
+  <!-- 三列主体 -->
+  <div id="columns">
+
+    <!-- COL 1：AI 代码渗透率（P3） -->
+    <div class="col">
+      <div class="col-header">
+        <span class="col-icon">📊</span>
+        <span class="col-label accent">AI 代码渗透率</span>
+      </div>
+
+      <div class="stats-group">
+        <div class="stat-block">
+          <div class="num">25%</div>
+          <div class="desc">
+            Google 内部新代码由 AI 生成
+            <small>Sundar Pichai · 2024 Q3 财报</small>
+          </div>
+        </div>
+        <div class="stat-block">
+          <div class="num">2000万</div>
+          <div class="desc">
+            GitHub Copilot 累计用户<br>Fortune 100 覆盖率 90%
+            <small>TechCrunch · 2025-07</small>
+          </div>
+        </div>
+        <div class="stat-block">
+          <div class="num">84%</div>
+          <div class="desc">
+            开发者使用或计划使用 AI 工具
+            <small>Stack Overflow 全球调研 5 万人 · 2025</small>
+          </div>
+        </div>
+      </div>
+
+      <div class="trend-box">
+        <div class="trend-label">美国 AI 代码占比趋势</div>
+        <div class="trend-line">
+          <span class="trend-year">2022 Q1</span>
+          <div class="trend-bar-wrap"><div class="trend-bar" style="width: 17%"></div></div>
+          <span class="trend-val">5%</span>
+        </div>
+        <div class="trend-line">
+          <span class="trend-year">2023 Q1</span>
+          <div class="trend-bar-wrap"><div class="trend-bar" style="width: 34%"></div></div>
+          <span class="trend-val">10%</span>
+        </div>
+        <div class="trend-line">
+          <span class="trend-year">2024 Q1</span>
+          <div class="trend-bar-wrap"><div class="trend-bar" style="width: 61%"></div></div>
+          <span class="trend-val">18%</span>
+        </div>
+        <div class="trend-line">
+          <span class="trend-year">2025 初</span>
+          <div class="trend-bar-wrap"><div class="trend-bar" style="width: 100%"></div></div>
+          <span class="trend-val">29%</span>
+        </div>
+        <div class="trend-conclusion">三年内从 5% 涨至 29%——速度不是线性增长，是指数加速。各国头部均值已超 20%。</div>
+      </div>
+    </div>
+
+    <!-- COL 2：顶级工程师转向（P5） -->
+    <div class="col">
+      <div class="col-header">
+        <span class="col-icon">🔄</span>
+        <span class="col-label secondary">顶级工程师转向</span>
+      </div>
+
+      <div class="persons-list">
+        <div class="person-item">
+          <div class="p-avatar">K</div>
+          <div class="p-content">
+            <div class="p-name-row">Karpathy <span class="role">AI 研究员</span></div>
+            <div class="p-quote-line">「二十年编程生涯最大的变化，只发生在几周内。」</div>
+          </div>
+        </div>
+
+        <div class="person-item">
+          <div class="p-avatar">D</div>
+          <div class="p-content">
+            <div class="p-name-row">DHH <span class="role">Rails 创始人</span></div>
+            <div class="p-quote-line">「一半的抵触只是模型不够好，现在完全翻转了。」</div>
+          </div>
+        </div>
+
+        <div class="person-item">
+          <div class="p-avatar">A</div>
+          <div class="p-content">
+            <div class="p-name-row">antirez <span class="role">Redis 作者</span></div>
+            <div class="p-quote-line">「这是我第一个自己没写一行代码的开源项目。」</div>
+          </div>
+        </div>
+
+        <div class="person-item">
+          <div class="p-avatar">T</div>
+          <div class="p-content">
+            <div class="p-name-row">Torvalds <span class="role">Linux 之父</span></div>
+            <div class="p-quote-line">「我把中间人砍掉了——那个中间人就是我自己。」</div>
+          </div>
+        </div>
+
+        <div class="person-item">
+          <div class="p-avatar">E</div>
+          <div class="p-content">
+            <div class="p-name-row">ESR <span class="role">开源先驱</span></div>
+            <div class="p-quote-line">「我一直首先是一个系统设计师，代码只是手段。」</div>
+          </div>
+        </div>
+
+        <div class="person-item warn">
+          <div class="p-avatar warn">G</div>
+          <div class="p-content">
+            <div class="p-name-row">Dogan <span class="role">Google 首席工程师</span></div>
+            <div class="p-quote-line">「一小时内生成了我们去年花整年构建的东西。」</div>
+          </div>
+        </div>
+
+        <div class="person-item danger">
+          <div class="p-avatar danger">Y</div>
+          <div class="p-content">
+            <div class="p-name-row">Yegge <span class="role">前 Google 工程师</span></div>
+            <div class="p-quote-line danger-text">「AI 只把难题留给人类——公司吸走了全部价值。」</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- COL 3：技能栈重估（P11） -->
+    <div class="col">
+      <div class="col-header">
+        <span class="col-icon">⚖️</span>
+        <span class="col-label warning">技能栈重构</span>
+      </div>
+
+      <div class="skills-compare">
+        <div class="skills-side">
+          <div class="skills-side-header devalue">正在贬值</div>
+
+          <div class="skill-row red">
+            <div class="skill-dot red"></div>
+            <div class="skill-text">
+              <div class="skill-name">语法记忆与框架 API 知识</div>
+              <div class="skill-note red">贬值最快</div>
+            </div>
+          </div>
+
+          <div class="skill-row red">
+            <div class="skill-dot red"></div>
+            <div class="skill-text">
+              <div class="skill-name">模板代码逐行实现能力</div>
+              <div class="skill-note red">被加速替代</div>
+            </div>
+          </div>
+
+          <div class="skill-row red">
+            <div class="skill-dot red"></div>
+            <div class="skill-text">
+              <div class="skill-name">框架细节配置执行</div>
+              <div class="skill-note red">可自动化</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="skills-side">
+          <div class="skills-side-header upvalue">正在升值</div>
+
+          <div class="skill-row green">
+            <div class="skill-dot green"></div>
+            <div class="skill-text">
+              <div class="skill-name">系统设计与架构判断</div>
+              <div class="skill-note green">升值最快</div>
+            </div>
+          </div>
+
+          <div class="skill-row green">
+            <div class="skill-dot green"></div>
+            <div class="skill-text">
+              <div class="skill-name">需求澄清与问题拆解</div>
+              <div class="skill-note green">核心工程能力</div>
+            </div>
+          </div>
+
+          <div class="skill-row green">
+            <div class="skill-dot green"></div>
+            <div class="skill-text">
+              <div class="skill-name">AI 输出质量判断与纠错</div>
+              <div class="skill-note green">持续必要</div>
+            </div>
+          </div>
+
+          <div class="skill-row green">
+            <div class="skill-dot green"></div>
+            <div class="skill-text">
+              <div class="skill-name">缰绳工程（Harness Engineering）</div>
+              <div class="skill-note green">新兴纪律</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="beck-note">
+        <strong>Kent Beck：</strong>「AI 淘汰的是语法记忆和框架 API 知识，放大的是视野、策略和架构品味。」
+      </div>
+    </div>
+
+  </div><!-- /columns -->
+
+  <!-- 底部：核心判断 + 来源 -->
+  <div id="footer">
+    <div class="verdict">
+      工具越强，掌舵者的价值越大——最稀缺的能力是在 AI 充分参与的系统里保持对整体行为的理解和控制。
+    </div>
+    <div class="sources">
+      <span>Science 2026-01 / Google Q3 2024 财报 / Stack Overflow 2025</span>
+      <span>各人物 X / 博客发帖，2025-07 至 2026-02</span>
+      <span>Kent Beck Hacker News / CodeRabbit 2026-01 / Black Duck OSSRA 2026-02</span>
+    </div>
+  </div>
+
+</div><!-- /stage -->
+
+</body>
+</html>

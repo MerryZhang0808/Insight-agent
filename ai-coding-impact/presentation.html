@@ -1,0 +1,2464 @@
+<!DOCTYPE html>
+<!--
+---
+项目：AI Coding 影响分析
+阶段：PPT
+版本：v3（叙事结构重构：五层逻辑，15 张，新增 S9「本质洞察」页）
+日期：2026-03-16
+---
+-->
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>代码不再是程序员的护城河 | 洞察</title>
+
+<!-- GSAP -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<!-- ECharts -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.4.3/echarts.min.js"></script>
+
+<style>
+  :root {
+    --accent-primary: #00ff88;
+    --accent-secondary: #00ccff;
+    --accent-danger: #ff4444;
+    --accent-warning: #ff8833;
+    --bg-primary: #0a0a0a;
+    --bg-secondary: #111111;
+    --bg-card: #1a1a1a;
+    --text-primary: #ffffff;
+    --text-secondary: #aaaaaa;
+    --text-muted: #555555;
+    --stage-max: 1200px;
+  }
+
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  body {
+    background: #000;
+    color: var(--text-primary);
+    font-family: 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', system-ui, sans-serif;
+    overflow: hidden;
+    height: 100vh;
+    width: 100vw;
+  }
+
+  /* ===== 舞台 ===== */
+  #stage {
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+
+  #slide-container {
+    width: min(100vw, calc(100vh * 16 / 9));
+    height: min(100vh, calc(100vw * 9 / 16));
+    max-width: var(--stage-max);
+    max-height: calc(var(--stage-max) * 9 / 16);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .slide {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background: var(--bg-primary);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 5% 6%;
+    opacity: 0;
+    pointer-events: none;
+    transition: none;
+  }
+
+  .slide.active {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  /* ===== 顶部导航 ===== */
+  #top-nav {
+    position: fixed;
+    top: 18px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 6px;
+    z-index: 100;
+    background: rgba(10,10,10,0.8);
+    padding: 6px 12px;
+    border-radius: 20px;
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255,255,255,0.08);
+  }
+
+  .nav-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--text-muted);
+    cursor: pointer;
+    transition: all 0.3s ease;
+  }
+
+  .nav-dot.active {
+    background: var(--accent-primary);
+    transform: scale(1.3);
+  }
+
+  .nav-dot:hover {
+    background: var(--text-secondary);
+  }
+
+  /* ===== 页码 ===== */
+  #page-counter {
+    position: fixed;
+    bottom: 20px;
+    left: 28px;
+    font-size: 12px;
+    color: var(--text-muted);
+    z-index: 100;
+    font-variant-numeric: tabular-nums;
+  }
+
+  #page-counter span {
+    color: var(--accent-primary);
+  }
+
+  /* ===== 品牌标识 ===== */
+  #brand {
+    position: fixed;
+    bottom: 20px;
+    right: 28px;
+    font-size: 11px;
+    color: var(--text-muted);
+    z-index: 100;
+    letter-spacing: 0.1em;
+  }
+
+  /* ===== PDF 导出按钮 ===== */
+  #pdf-btn {
+    position: fixed;
+    top: 18px;
+    right: 20px;
+    background: rgba(0,255,136,0.1);
+    border: 1px solid var(--accent-primary);
+    color: var(--accent-primary);
+    font-size: 11px;
+    padding: 6px 14px;
+    border-radius: 4px;
+    cursor: pointer;
+    z-index: 100;
+    transition: all 0.2s;
+    font-family: inherit;
+  }
+
+  #pdf-btn:hover {
+    background: rgba(0,255,136,0.2);
+  }
+
+  /* ===== 通用组件 ===== */
+  .slide-title {
+    font-size: clamp(22px, 3.5vw, 42px);
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 1.2em;
+    line-height: 1.2;
+    text-align: center;
+    width: 100%;
+  }
+
+  .slide-subtitle {
+    font-size: clamp(13px, 1.8vw, 20px);
+    color: var(--text-secondary);
+    text-align: center;
+    margin-bottom: 0.8em;
+  }
+
+  .accent { color: var(--accent-primary); }
+  .danger { color: var(--accent-danger); }
+  .warning { color: var(--accent-warning); }
+  .muted { color: var(--text-secondary); }
+
+  .source-note {
+    position: absolute;
+    bottom: 3.5%;
+    left: 6%;
+    right: 6%;
+    font-size: clamp(9px, 1vw, 11px);
+    color: var(--text-muted);
+    text-align: left;
+    border-top: 1px solid rgba(255,255,255,0.06);
+    padding-top: 6px;
+  }
+
+  .card {
+    background: var(--bg-card);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 8px;
+    padding: 5% 6%;
+  }
+
+  .stat-number {
+    font-size: clamp(36px, 6vw, 80px);
+    font-weight: 800;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .stat-label {
+    font-size: clamp(11px, 1.4vw, 16px);
+    color: var(--text-secondary);
+    margin-top: 4px;
+  }
+
+  /* ===== S1 封面 ===== */
+  #s1 {
+    background: radial-gradient(ellipse at 30% 60%, rgba(0,255,136,0.04) 0%, transparent 60%), var(--bg-primary);
+    text-align: center;
+  }
+
+  #s1 .brand-tag {
+    font-size: clamp(11px, 1.2vw, 13px);
+    color: var(--text-muted);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-bottom: 2em;
+  }
+
+  #s1 .main-title {
+    font-size: clamp(32px, 5.5vw, 66px);
+    font-weight: 800;
+    line-height: 1.1;
+    margin-bottom: 0.5em;
+  }
+
+  #s1 .main-title em {
+    color: var(--accent-primary);
+    font-style: normal;
+  }
+
+  #s1 .sub-line {
+    font-size: clamp(14px, 1.8vw, 20px);
+    color: var(--text-secondary);
+    margin-bottom: 2.5em;
+  }
+
+  #s1 .core-verdict {
+    font-size: clamp(11px, 1.3vw, 15px);
+    color: var(--accent-primary);
+    border-left: 3px solid var(--accent-primary);
+    padding: 10px 18px;
+    text-align: left;
+    background: rgba(0,255,136,0.04);
+    border-radius: 0 6px 6px 0;
+    max-width: 640px;
+    line-height: 1.7;
+  }
+
+  #s1 .date-tag {
+    position: absolute;
+    bottom: 4%;
+    right: 6%;
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  /* ===== S2 开篇震撼 ===== */
+  #s2 {
+    flex-direction: row;
+    gap: 5%;
+    align-items: stretch;
+  }
+
+  #s2 .tweet-block {
+    flex: 1.2;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  #s2 .tweet-card {
+    background: var(--bg-card);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 12px;
+    padding: 5% 6%;
+    flex: 1;
+  }
+
+  #s2 .tweet-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  #s2 .tweet-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #1da1f2, #0066aa);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 16px;
+    flex-shrink: 0;
+  }
+
+  #s2 .tweet-meta .name {
+    font-weight: 700;
+    font-size: clamp(12px, 1.4vw, 16px);
+  }
+
+  #s2 .tweet-meta .handle {
+    font-size: clamp(10px, 1.1vw, 13px);
+    color: var(--text-muted);
+  }
+
+  #s2 .tweet-body {
+    font-size: clamp(11px, 1.3vw, 15px);
+    line-height: 1.7;
+    color: var(--text-secondary);
+  }
+
+  #s2 .tweet-body strong {
+    color: var(--text-primary);
+  }
+
+  #s2 .view-count {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 14px;
+    font-size: clamp(11px, 1.2vw, 14px);
+    color: var(--text-muted);
+  }
+
+  #s2 .view-count .views-num {
+    font-size: clamp(18px, 2.4vw, 28px);
+    font-weight: 800;
+    color: var(--accent-primary);
+  }
+
+  #s2 .right-block {
+    flex: 0.9;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 16px;
+  }
+
+  #s2 .vs-box {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  #s2 .time-item {
+    border-radius: 8px;
+    padding: 4% 5%;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  #s2 .time-item.ai {
+    background: rgba(0,255,136,0.08);
+    border: 1px solid rgba(0,255,136,0.2);
+  }
+
+  #s2 .time-item.human {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.1);
+  }
+
+  #s2 .time-num {
+    font-size: clamp(28px, 4vw, 50px);
+    font-weight: 800;
+    line-height: 1;
+  }
+
+  #s2 .time-label {
+    font-size: clamp(10px, 1.2vw, 14px);
+    color: var(--text-secondary);
+  }
+
+  #s2 .vs-divider {
+    text-align: center;
+    font-size: clamp(12px, 1.4vw, 16px);
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+
+  #s2 .footnote-box {
+    font-size: clamp(10px, 1.1vw, 13px);
+    color: var(--text-muted);
+    line-height: 1.5;
+    border-left: 2px solid var(--text-muted);
+    padding-left: 10px;
+  }
+
+  /* ===== S3 数据基座 ===== */
+  #s3 {
+    flex-direction: column;
+    gap: 0;
+    padding-bottom: 8%;
+  }
+
+  #s3 .chart-area {
+    width: 100%;
+    flex: 1;
+    min-height: 0;
+  }
+
+  #s3 .stats-row {
+    display: flex;
+    gap: 3%;
+    width: 100%;
+    margin-top: 3%;
+    flex-shrink: 0;
+  }
+
+  #s3 .stat-card {
+    flex: 1;
+    background: var(--bg-card);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 8px;
+    padding: 3% 4%;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  #s3 .stat-card .stat-number {
+    font-size: clamp(22px, 3.2vw, 40px);
+  }
+
+  /* ===== S4 门槛重构 ===== */
+  #s4 {
+    flex-direction: column;
+    gap: 0;
+    padding-bottom: 8%;
+  }
+
+  #s4 .threshold-body {
+    display: flex;
+    gap: 4%;
+    width: 100%;
+    flex: 1;
+    min-height: 0;
+    margin-top: 2%;
+    align-items: stretch;
+  }
+
+  #s4 .data-col {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    justify-content: center;
+  }
+
+  #s4 .data-block {
+    background: var(--bg-card);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 8px;
+    padding: 5% 6%;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  #s4 .data-block .data-num {
+    font-size: clamp(30px, 4.5vw, 56px);
+    font-weight: 800;
+    color: var(--accent-primary);
+    line-height: 1;
+  }
+
+  #s4 .data-block .data-desc {
+    font-size: clamp(10px, 1.2vw, 14px);
+    color: var(--text-secondary);
+    line-height: 1.5;
+  }
+
+  #s4 .quote-col {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 14px;
+  }
+
+  #s4 .ps-quote {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 10px;
+    padding: 6% 7%;
+    font-size: clamp(12px, 1.5vw, 17px);
+    line-height: 1.7;
+    color: var(--text-secondary);
+  }
+
+  #s4 .ps-quote .ps-name {
+    display: block;
+    font-size: clamp(10px, 1.1vw, 13px);
+    color: var(--text-muted);
+    margin-top: 10px;
+  }
+
+  #s4 .transition-line {
+    width: 100%;
+    text-align: center;
+    font-size: clamp(11px, 1.3vw, 15px);
+    color: var(--accent-primary);
+    margin-top: 2%;
+    padding: 10px 14px;
+    border-top: 1px solid rgba(0,255,136,0.15);
+    flex-shrink: 0;
+    font-style: italic;
+    letter-spacing: 0.02em;
+  }
+
+  /* ===== S5 人物列布局 ===== */
+  #s5 {
+    flex-direction: column;
+    padding: 3% 4%;
+    padding-bottom: 7%;
+  }
+
+  #s5 .persons-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 0;
+    width: 100%;
+    flex: 1;
+    min-height: 0;
+    margin-top: 2%;
+  }
+
+  #s5 .person-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0 6px;
+    border-right: 1px solid rgba(255,255,255,0.07);
+    gap: 0;
+  }
+
+  #s5 .person-col:last-child {
+    border-right: none;
+  }
+
+  /* 头像圆圈 */
+  #s5 .avatar {
+    width: clamp(28px, 3vw, 44px);
+    height: clamp(28px, 3vw, 44px);
+    border-radius: 50%;
+    background: rgba(0,255,136,0.15);
+    border: 2px solid var(--accent-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: clamp(10px, 1.1vw, 15px);
+    font-weight: 700;
+    color: var(--accent-primary);
+    flex-shrink: 0;
+    margin-bottom: 5px;
+  }
+
+  #s5 .person-col.warning-col .avatar {
+    background: rgba(255,170,0,0.12);
+    border-color: var(--accent-warning);
+    color: var(--accent-warning);
+  }
+
+  #s5 .person-col.danger-col .avatar {
+    background: rgba(255,85,85,0.12);
+    border-color: var(--accent-danger);
+    color: var(--accent-danger);
+  }
+
+  /* 姓名 */
+  #s5 .p-name {
+    font-size: clamp(9px, 1vw, 13px);
+    font-weight: 700;
+    color: var(--text-primary);
+    text-align: center;
+    line-height: 1.2;
+  }
+
+  /* 身份标签 */
+  #s5 .p-role {
+    font-size: clamp(7px, 0.75vw, 10px);
+    color: var(--text-muted);
+    text-align: center;
+    margin-bottom: 6px;
+    line-height: 1.3;
+  }
+
+  /* 列内分割线 */
+  #s5 .col-divider {
+    width: 100%;
+    height: 1px;
+    background: rgba(255,255,255,0.08);
+    margin: 5px 0;
+  }
+
+  /* 观点块 */
+  #s5 .p-view {
+    width: 100%;
+    padding: 5px 4px;
+    border-radius: 4px;
+  }
+
+  #s5 .p-view-time {
+    font-size: clamp(7px, 0.72vw, 9px);
+    color: var(--accent-primary);
+    font-weight: 700;
+    margin-bottom: 3px;
+    letter-spacing: 0.03em;
+  }
+
+  #s5 .person-col.warning-col .p-view-time {
+    color: var(--accent-warning);
+  }
+
+  #s5 .person-col.danger-col .p-view-time {
+    color: #ff7777;
+  }
+
+  #s5 .p-view-text {
+    font-size: clamp(7px, 0.75vw, 10px);
+    line-height: 1.45;
+    color: rgba(200,200,200,0.6);
+  }
+
+  /* 观点2：转变后，更亮 */
+  #s5 .p-view.view-new .p-view-text {
+    color: rgba(220,235,220,0.88);
+  }
+
+  /* Yegge 警示色 */
+  #s5 .person-col.danger-col .p-view.view-new .p-view-text {
+    color: rgba(255,160,160,0.88);
+  }
+
+  /* 原话引用块 */
+  #s5 .p-quote {
+    width: 100%;
+    margin-top: 5px;
+    padding: 4px 4px 2px 4px;
+    border-left: 2px solid rgba(255,255,255,0.15);
+  }
+
+  #s5 .p-quote-text {
+    font-size: clamp(7px, 0.72vw, 11px);
+    font-style: italic;
+    color: rgba(255,255,255,0.6);
+    line-height: 1.4;
+    display: block;
+  }
+
+  #s5 .p-quote-attr {
+    font-size: clamp(6px, 0.65vw, 10px);
+    color: rgba(255,255,255,0.35);
+    display: block;
+    margin-top: 2px;
+  }
+
+  /* Yegge 原话引用警示色 */
+  #s5 .person-col.danger-col .p-quote-text {
+    color: rgba(255,160,160,0.7);
+  }
+
+  /* ===== S6 Karpathy ===== */
+  #s6 {
+    flex-direction: column;
+    gap: 0;
+    padding-bottom: 8%;
+  }
+
+  #s6 .karpathy-split {
+    display: flex;
+    gap: 5%;
+    width: 100%;
+    flex: 1;
+    min-height: 0;
+    margin-top: 2%;
+    align-items: center;
+  }
+
+  #s6 .karpathy-chart {
+    flex: 1;
+    height: 100%;
+  }
+
+  #s6 .karpathy-text {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    justify-content: center;
+  }
+
+  #s6 .quote-box {
+    background: rgba(0,255,136,0.05);
+    border-left: 3px solid var(--accent-primary);
+    border-radius: 0 6px 6px 0;
+    padding: 4% 5%;
+    font-size: clamp(11px, 1.4vw, 16px);
+    line-height: 1.7;
+    color: var(--text-secondary);
+  }
+
+  #s6 .quote-box strong { color: var(--text-primary); }
+
+  #s6 .key-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: clamp(12px, 1.5vw, 17px);
+    font-weight: 700;
+  }
+
+  #s6 .tag-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--accent-primary);
+    flex-shrink: 0;
+  }
+
+  /* ===== S7 质量暗面 ===== */
+  #s7 {
+    flex-direction: column;
+    gap: 0;
+    padding-bottom: 8%;
+  }
+
+  #s7 .quality-grid {
+    display: flex;
+    gap: 3%;
+    width: 100%;
+    flex: 1;
+    min-height: 0;
+    margin-top: 2%;
+    align-items: stretch;
+  }
+
+  #s7 .quality-side {
+    flex: 1;
+    border-radius: 10px;
+    padding: 5% 6%;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 10px;
+  }
+
+  #s7 .quality-side.good {
+    background: rgba(0,255,136,0.04);
+    border: 2px solid rgba(0,100,60,0.6);
+  }
+
+  #s7 .quality-side.bad {
+    background: rgba(255,68,68,0.05);
+    border: 2px solid rgba(120,30,30,0.8);
+  }
+
+  #s7 .side-header {
+    font-size: clamp(12px, 1.5vw, 17px);
+    font-weight: 700;
+    padding-bottom: 8px;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    margin-bottom: 4px;
+  }
+
+  #s7 .quality-side.good .side-header {
+    color: var(--accent-primary);
+  }
+
+  #s7 .quality-side.bad .side-header {
+    color: var(--accent-danger);
+  }
+
+  #s7 .quality-metric {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 8px 10px;
+    border-radius: 6px;
+  }
+
+  #s7 .quality-side.good .quality-metric {
+    background: rgba(0,255,136,0.05);
+    border: 1px solid rgba(0,255,136,0.1);
+  }
+
+  #s7 .quality-side.bad .quality-metric {
+    background: rgba(255,68,68,0.06);
+    border: 1px solid rgba(255,68,68,0.15);
+  }
+
+  #s7 .metric-num {
+    font-size: clamp(22px, 3.2vw, 40px);
+    font-weight: 800;
+    line-height: 1;
+  }
+
+  #s7 .quality-side.good .metric-num { color: var(--accent-primary); }
+  #s7 .quality-side.bad .metric-num { color: var(--accent-danger); }
+
+  #s7 .metric-desc {
+    font-size: clamp(10px, 1.1vw, 13px);
+    color: var(--text-secondary);
+    line-height: 1.5;
+  }
+
+  #s7 .metric-source {
+    font-size: clamp(8px, 0.9vw, 11px);
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+
+  #s7 .quality-divider {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    flex-shrink: 0;
+  }
+
+  #s7 .vs-text {
+    font-size: clamp(14px, 1.8vw, 20px);
+    font-weight: 800;
+    color: var(--text-muted);
+    writing-mode: vertical-rl;
+    letter-spacing: 0.2em;
+  }
+
+  /* ===== S8 FastRender ===== */
+  #s8 {
+    background: radial-gradient(ellipse at 50% 30%, rgba(255,68,68,0.07) 0%, transparent 60%), var(--bg-primary);
+    flex-direction: column;
+    gap: 0;
+    padding-bottom: 8%;
+  }
+
+  #s8 .case-tag {
+    display: inline-block;
+    font-size: clamp(9px, 1vw, 11px);
+    font-weight: 700;
+    color: var(--accent-danger);
+    background: rgba(255,68,68,0.1);
+    border: 1px solid rgba(255,68,68,0.3);
+    border-radius: 4px;
+    padding: 3px 10px;
+    margin-bottom: 6px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    align-self: flex-start;
+  }
+
+  #s8 .fast-body {
+    display: flex;
+    gap: 5%;
+    width: 100%;
+    flex: 1;
+    min-height: 0;
+    margin-top: 2%;
+    align-items: center;
+  }
+
+  #s8 .fast-left {
+    flex: 1.2;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  #s8 .incident-desc {
+    font-size: clamp(11px, 1.35vw, 16px);
+    color: var(--text-secondary);
+    line-height: 1.7;
+    background: rgba(255,255,255,0.03);
+    border-radius: 8px;
+    padding: 4% 5%;
+    border-left: 3px solid rgba(255,255,255,0.1);
+  }
+
+  #s8 .fast-right {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    justify-content: center;
+  }
+
+  #s8 .fail-metric {
+    border-radius: 8px;
+    padding: 4% 5%;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    background: rgba(255,68,68,0.06);
+    border: 1px solid rgba(255,68,68,0.2);
+  }
+
+  #s8 .fail-metric .fail-num {
+    font-size: clamp(28px, 4vw, 48px);
+    font-weight: 800;
+    color: var(--accent-danger);
+    line-height: 1;
+  }
+
+  #s8 .fail-metric .fail-label {
+    font-size: clamp(10px, 1.1vw, 13px);
+    color: var(--text-secondary);
+  }
+
+  #s8 .verdict-green {
+    font-size: clamp(12px, 1.5vw, 18px);
+    font-weight: 700;
+    color: var(--accent-primary);
+    background: rgba(0,255,136,0.06);
+    border: 1px solid rgba(0,255,136,0.2);
+    border-radius: 8px;
+    padding: 4% 5%;
+    line-height: 1.5;
+    text-align: center;
+  }
+
+  /* ===== S9 本质洞察 ===== */
+  #s9 {
+    background: radial-gradient(ellipse at 50% 40%, rgba(0,255,136,0.06) 0%, rgba(0,255,136,0.01) 50%, transparent 80%), #050505;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 0;
+    padding-bottom: 8%;
+  }
+
+  #s9 .pivot-title {
+    font-size: clamp(20px, 3.2vw, 40px);
+    font-weight: 800;
+    color: var(--accent-primary);
+    text-align: center;
+    line-height: 1.3;
+    margin-bottom: 6%;
+    max-width: 780px;
+  }
+
+  #s9 .pivot-points {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    width: 100%;
+    max-width: 740px;
+  }
+
+  #s9 .pivot-point {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    background: rgba(255,255,255,0.03);
+    border-radius: 8px;
+    padding: 4% 5%;
+    border: 1px solid rgba(255,255,255,0.07);
+  }
+
+  #s9 .pivot-index {
+    font-size: clamp(18px, 2.4vw, 30px);
+    font-weight: 800;
+    color: var(--accent-primary);
+    opacity: 0.5;
+    width: 1.8em;
+    flex-shrink: 0;
+    line-height: 1.2;
+  }
+
+  #s9 .pivot-text {
+    font-size: clamp(12px, 1.6vw, 19px);
+    color: var(--text-primary);
+    font-weight: 600;
+    line-height: 1.5;
+  }
+
+  #s9 .pivot-text em {
+    font-style: normal;
+    color: var(--accent-primary);
+  }
+
+  #s9 .pivot-evidence {
+    width: 100%;
+    max-width: 740px;
+    margin-top: 5%;
+    text-align: center;
+    font-size: clamp(10px, 1.2vw, 14px);
+    color: var(--text-muted);
+    line-height: 1.6;
+    border-top: 1px solid rgba(255,255,255,0.07);
+    padding-top: 14px;
+  }
+
+  #s9 .pivot-evidence strong {
+    color: var(--accent-danger);
+  }
+
+  /* ===== S10 Yegge ===== */
+  #s10 {
+    background: radial-gradient(ellipse at 60% 40%, rgba(255,68,68,0.13) 0%, rgba(255,68,68,0.04) 40%, transparent 70%), var(--bg-primary);
+    flex-direction: column;
+    gap: 0;
+    padding-bottom: 8%;
+  }
+
+  #s10 .yegge-body {
+    display: flex;
+    gap: 5%;
+    width: 100%;
+    flex: 1;
+    min-height: 0;
+    margin-top: 2%;
+  }
+
+  #s10 .yegge-points {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    justify-content: center;
+  }
+
+  #s10 .yegge-point {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    background: rgba(255,68,68,0.04);
+    border: 1px solid rgba(255,68,68,0.2);
+    border-radius: 8px;
+    padding: 3.5% 4%;
+  }
+
+  #s10 .point-icon {
+    font-size: clamp(16px, 2vw, 22px);
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  #s10 .point-text {
+    font-size: clamp(11px, 1.35vw, 16px);
+    color: var(--text-secondary);
+    line-height: 1.6;
+  }
+
+  #s10 .point-text strong { color: var(--text-primary); }
+
+  #s10 .yegge-verdict {
+    flex: 0.7;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 16px;
+    text-align: center;
+  }
+
+  #s10 .verdict-q {
+    font-size: clamp(14px, 2vw, 24px);
+    font-weight: 800;
+    color: var(--accent-primary);
+    line-height: 1.4;
+  }
+
+  #s10 .verdict-sub {
+    font-size: clamp(10px, 1.2vw, 14px);
+    color: var(--text-muted);
+    line-height: 1.6;
+  }
+
+  #s10 .author-tag {
+    padding: 8px 14px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 20px;
+    font-size: clamp(9px, 1vw, 12px);
+    color: var(--text-muted);
+  }
+
+  /* ===== S11 技能栈重构 ===== */
+  #s11 {
+    flex-direction: column;
+    gap: 0;
+    padding-bottom: 8%;
+  }
+
+  #s11 .skills-body {
+    display: flex;
+    gap: 4%;
+    width: 100%;
+    flex: 1;
+    min-height: 0;
+    margin-top: 2%;
+    align-items: stretch;
+  }
+
+  #s11 .skills-col {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  #s11 .col-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border-radius: 6px;
+    font-size: clamp(13px, 1.6vw, 18px);
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  #s11 .col-header.devalue {
+    background: rgba(255,68,68,0.08);
+    border: 1px solid rgba(255,68,68,0.2);
+    color: var(--accent-danger);
+  }
+
+  #s11 .col-header.upvalue {
+    background: rgba(0,255,136,0.08);
+    border: 1px solid rgba(0,255,136,0.2);
+    color: var(--accent-primary);
+  }
+
+  #s11 .skill-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 3.5% 4%;
+    background: var(--bg-card);
+    border-radius: 7px;
+    border: 1px solid rgba(255,255,255,0.06);
+  }
+
+  #s11 .skill-item .skill-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  #s11 .skill-item .skill-dot.red { background: var(--accent-danger); }
+  #s11 .skill-item .skill-dot.green { background: var(--accent-primary); }
+
+  #s11 .skill-name {
+    font-size: clamp(11px, 1.3vw, 15px);
+    color: var(--text-primary);
+    font-weight: 600;
+  }
+
+  #s11 .skill-note {
+    font-size: clamp(9px, 1vw, 12px);
+    color: var(--text-muted);
+    margin-left: auto;
+    text-align: right;
+  }
+
+  #s11 .beck-quote {
+    width: 100%;
+    padding: 8px 14px;
+    border-top: 1px solid rgba(255,255,255,0.06);
+    font-size: clamp(10px, 1.1vw, 13px);
+    color: var(--text-muted);
+    text-align: center;
+    flex-shrink: 0;
+    margin-top: 2%;
+  }
+
+  /* ===== S12 核心判断 ===== */
+  #s12 {
+    flex-direction: column;
+    gap: 0;
+    padding-bottom: 8%;
+  }
+
+  #s12 .stack-list {
+    width: 100%;
+    flex: 1;
+    min-height: 0;
+    margin-top: 3%;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    justify-content: center;
+  }
+
+  #s12 .stack-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background: var(--bg-card);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 8px;
+    padding: 3% 4%;
+    border-left-width: 3px;
+    border-left-color: var(--accent-primary);
+  }
+
+  #s12 .stack-item:nth-child(2) { border-left-color: rgba(0,255,136,0.7); }
+  #s12 .stack-item:nth-child(3) { border-left-color: rgba(0,255,136,0.45); }
+  #s12 .stack-item:nth-child(4) { border-left-color: rgba(0,255,136,0.25); }
+
+  #s12 .stack-rank {
+    font-size: clamp(20px, 2.8vw, 36px);
+    font-weight: 800;
+    color: var(--accent-primary);
+    opacity: 0.8;
+    width: 2em;
+    text-align: center;
+    flex-shrink: 0;
+  }
+
+  #s12 .stack-content { flex: 1; }
+
+  #s12 .stack-name {
+    font-size: clamp(13px, 1.7vw, 20px);
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 3px;
+  }
+
+  #s12 .stack-desc {
+    font-size: clamp(10px, 1.15vw, 14px);
+    color: var(--text-muted);
+    line-height: 1.5;
+  }
+
+  #s12 .esr-quote {
+    width: 100%;
+    padding: 10px 14px;
+    border-top: 1px solid rgba(255,255,255,0.06);
+    font-size: clamp(10px, 1.1vw, 13px);
+    color: var(--text-muted);
+    text-align: center;
+    flex-shrink: 0;
+    margin-top: 2%;
+  }
+
+  /* ===== S13 METR 信号 ===== */
+  #s13 {
+    background: radial-gradient(ellipse at 50% 50%, rgba(0,255,136,0.04) 0%, transparent 70%), var(--bg-primary);
+    flex-direction: column;
+    justify-content: center;
+    text-align: center;
+    gap: 0;
+  }
+
+  #s13 .big-quote {
+    font-size: clamp(18px, 2.8vw, 34px);
+    font-weight: 700;
+    line-height: 1.5;
+    color: var(--text-primary);
+    max-width: 800px;
+    position: relative;
+    padding: 5% 6%;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 12px;
+  }
+
+  #s13 .big-quote::before {
+    content: '"';
+    position: absolute;
+    top: -20px;
+    left: 20px;
+    font-size: 80px;
+    color: var(--accent-primary);
+    opacity: 0.3;
+    line-height: 1;
+    font-family: Georgia, serif;
+  }
+
+  #s13 .signal-blocks {
+    display: flex;
+    gap: 3%;
+    margin-top: 5%;
+    width: 100%;
+    max-width: 800px;
+  }
+
+  #s13 .signal-item {
+    flex: 1;
+    padding: 3% 4%;
+    border-radius: 8px;
+    text-align: left;
+  }
+
+  #s13 .signal-item.green {
+    background: rgba(0,255,136,0.06);
+    border: 1px solid rgba(0,255,136,0.2);
+  }
+
+  #s13 .signal-item .sig-label {
+    font-size: clamp(10px, 1.1vw, 13px);
+    color: var(--text-muted);
+    margin-bottom: 4px;
+  }
+
+  #s13 .signal-item .sig-text {
+    font-size: clamp(12px, 1.5vw, 17px);
+    font-weight: 700;
+    color: var(--accent-primary);
+    line-height: 1.4;
+  }
+
+  /* ===== S14 押注 ===== */
+  #s14 {
+    flex-direction: column;
+    gap: 0;
+    padding-bottom: 8%;
+  }
+
+  #s14 .bet-cards {
+    display: flex;
+    gap: 3%;
+    width: 100%;
+    flex: 1;
+    min-height: 0;
+    margin-top: 3%;
+  }
+
+  #s14 .bet-card {
+    flex: 1;
+    background: var(--bg-card);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 10px;
+    padding: 5% 5%;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  #s14 .bet-card-title {
+    font-size: clamp(12px, 1.5vw, 17px);
+    font-weight: 700;
+    color: var(--accent-primary);
+    padding-bottom: 8px;
+    border-bottom: 1px solid rgba(0,255,136,0.15);
+  }
+
+  #s14 .bet-card-content {
+    font-size: clamp(10px, 1.2vw, 14px);
+    color: var(--text-secondary);
+    line-height: 1.7;
+    flex: 1;
+  }
+
+  #s14 .bet-card-content strong { color: var(--text-primary); }
+
+  #s14 .core-bet {
+    width: 100%;
+    margin-top: 3%;
+    flex-shrink: 0;
+    background: rgba(0,255,136,0.06);
+    border: 1px solid rgba(0,255,136,0.25);
+    border-radius: 10px;
+    padding: 3.5% 5%;
+    text-align: center;
+  }
+
+  #s14 .core-bet-text {
+    font-size: clamp(13px, 1.8vw, 22px);
+    font-weight: 800;
+    color: var(--accent-primary);
+    line-height: 1.5;
+  }
+
+  /* ===== S15 结尾 ===== */
+  #s15 {
+    background: #000;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    gap: 0;
+  }
+
+  #s15 .final-quote {
+    font-size: clamp(18px, 2.8vw, 36px);
+    font-weight: 700;
+    line-height: 1.6;
+    color: var(--text-primary);
+    max-width: 750px;
+    margin-bottom: 24px;
+    font-style: italic;
+  }
+
+  #s15 .final-attr {
+    font-size: clamp(12px, 1.4vw, 16px);
+    color: var(--text-muted);
+    margin-bottom: 36px;
+  }
+
+  #s15 .final-plain {
+    font-size: clamp(11px, 1.3vw, 15px);
+    color: var(--text-secondary);
+    margin-bottom: 16px;
+  }
+
+  #s15 .final-accent {
+    font-size: clamp(12px, 1.4vw, 17px);
+    color: var(--accent-primary);
+    font-weight: 600;
+    max-width: 700px;
+    line-height: 1.6;
+  }
+</style>
+</head>
+<body>
+
+<!-- 顶部导航 -->
+<nav id="top-nav"></nav>
+
+<!-- PDF 按钮 -->
+<button id="pdf-btn" onclick="window.print()">导出 PDF</button>
+
+<!-- 页码 -->
+<div id="page-counter"><span id="cur-page">1</span> / <span id="total-pages">15</span></div>
+
+<!-- 品牌 -->
+<div id="brand">洞察</div>
+
+<!-- 主舞台 -->
+<div id="stage">
+  <div id="slide-container">
+
+    <!-- S1 封面 -->
+    <div class="slide" id="s1">
+      <div class="brand-tag">洞察 · AI Coding 影响分析</div>
+      <div class="main-title">代码不再是<em>程序员</em>的护城河</div>
+      <div class="sub-line">AI Coding 的真实冲击与技能栈重构</div>
+      <div class="core-verdict">
+        接下来最稀缺的能力，是在 AI 充分参与的系统里<br>保持对系统整体行为的理解和控制。
+      </div>
+      <div class="date-tag">2026-03-16</div>
+    </div>
+
+    <!-- S2 开篇钩子 -->
+    <div class="slide" id="s2">
+      <div class="tweet-block">
+        <div class="tweet-card">
+          <div class="tweet-header">
+            <div class="tweet-avatar">J</div>
+            <div class="tweet-meta">
+              <div class="name">Jaana Dogan</div>
+              <div class="handle">Google Gemini API · Principal Engineer</div>
+            </div>
+          </div>
+          <div class="tweet-body">
+            「我不是在开玩笑，这也不好笑。我们在 Google 去年就一直在尝试构建<strong>分布式 agent 编排器</strong>……我给 Claude Code 描述了这个问题，它在<strong>一小时</strong>内生成了我们去年花了<strong>整年</strong>才构建出来的东西。」
+          </div>
+          <div class="view-count">
+            <span class="views-num">880万</span>
+            <span>次浏览</span>
+            <span style="margin-left:auto; color: var(--text-muted); font-size: 0.9em">2026-01-02</span>
+          </div>
+        </div>
+        <div style="font-size: clamp(10px, 1.1vw, 13px); color: var(--text-muted); line-height: 1.6; padding: 8px 12px; border-left: 2px solid rgba(255,255,255,0.08);">
+          补注：生成的是「玩具版本」原型，非生产级——<br>但重点不在这里。重点是：那一年里，有多少精力花在了「想不清楚」上？
+        </div>
+      </div>
+      <div class="right-block">
+        <div class="vs-box">
+          <div class="time-item ai">
+            <div class="time-num accent">1 小时</div>
+            <div class="time-label">Claude Code 生成原型</div>
+          </div>
+          <div class="vs-divider">vs.</div>
+          <div class="time-item human">
+            <div class="time-num" style="color: var(--text-secondary);">1 年</div>
+            <div class="time-label">Google 顶级团队构建</div>
+          </div>
+        </div>
+        <div class="footnote-box">
+          这不是初学者的 Hello World 故事。<br>这是<strong style="color: var(--text-primary);">顶级行家</strong>说：我被震到了。
+        </div>
+      </div>
+      <div class="source-note">来源：Jaana Dogan X 帖，2026-01-02</div>
+    </div>
+
+    <!-- S3 AI 代码渗透率数据 -->
+    <div class="slide" id="s3">
+      <div class="slide-title" style="margin-bottom: 1%;">数字不会说谎——先看清楚它在说什么</div>
+      <div class="chart-area" id="chart-s3"></div>
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-number accent">25%</div>
+          <div class="stat-label">Google 内部新代码由 AI 生成</div>
+          <div style="font-size: clamp(9px, 0.9vw, 11px); color: var(--text-muted); margin-top: 4px;">Sundar Pichai，2024 Q3 财报</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-number accent">2000万</div>
+          <div class="stat-label">GitHub Copilot 累计用户</div>
+          <div style="font-size: clamp(9px, 0.9vw, 11px); color: var(--text-muted); margin-top: 4px;">Fortune 100 覆盖率 90%，2025-07</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-number accent">84%</div>
+          <div class="stat-label">开发者使用或计划使用 AI 工具</div>
+          <div style="font-size: clamp(9px, 0.9vw, 11px); color: var(--text-muted); margin-top: 4px;">Stack Overflow 全球调研，5万人，2025</div>
+        </div>
+      </div>
+      <div class="source-note">来源：Science 2026-01 / Google Q3 2024 财报 / TechCrunch 2025-07 / Stack Overflow 2025 · 各国数据均为 2025 年初 · 趋势线中间节点为区间插值估计，仅供趋势参考</div>
+    </div>
+
+    <!-- S4 门槛重构——谁都在写代码 -->
+    <div class="slide" id="s4">
+      <div class="slide-title" style="margin-bottom: 0; font-size: clamp(18px, 2.6vw, 32px);">门槛降低，不等于门槛消失</div>
+      <div class="threshold-body">
+        <div class="data-col">
+          <div class="data-block">
+            <div class="data-num">25%</div>
+            <div class="data-desc">YC W25 初创公司中，有 25% 代码库 <strong style="color: var(--text-primary);">95%</strong> 由 AI 生成<br><span style="color: var(--text-muted); font-size: 0.9em">其中 1/4 创始人无编程背景</span></div>
+          </div>
+          <div class="data-block">
+            <div class="data-num">40%</div>
+            <div class="data-desc">Gartner 预测：2028 年，<strong style="color: var(--text-primary);">40%</strong> 的新生产软件将由非技术员工用「vibe coding」方式创建</div>
+          </div>
+        </div>
+        <div class="quote-col">
+          <div class="ps-quote">
+            「他们管这叫 vibe coding。我认为 vibe coding 是一种<strong style="color: var(--text-primary);">侮辱</strong>。他们不理解这是一种技能。」
+            <span class="ps-name">— Peter Steinberger，PSPDFKit 创始人，OpenClaw（14万 GitHub star）作者</span>
+          </div>
+          <div style="font-size: clamp(11px, 1.3vw, 15px); color: var(--text-muted); line-height: 1.6; padding: 3% 4%; border-left: 2px solid rgba(255,255,255,0.1);">
+            会弹吉他的人 vs 随手乱拨弦的人——<br>都在「使用吉他」，结果不同。<br><br>
+            <strong style="color: var(--text-primary);">工具的民主化，不等于能力的均质化。</strong>
+          </div>
+        </div>
+      </div>
+      <div class="transition-line">代码生产者的边界在消失——这是机会，也是变量。</div>
+      <div class="source-note">来源：YC / Garry Tan X 帖 2025-03 / Gartner 2025-05 / The New Stack 2026-01</div>
+    </div>
+
+    <!-- S5 顶级程序员转向 -->
+    <div class="slide" id="s5">
+      <div class="slide-title" style="margin-bottom: 0; font-size: clamp(18px, 2.8vw, 34px);">顶级程序员集体转向</div>
+      <div class="persons-grid" id="persons-grid">
+
+        <!-- Karpathy -->
+        <div class="person-col" id="pcol-0">
+          <div class="avatar">K</div>
+          <div class="p-name">Karpathy</div>
+          <div class="p-role">AI 研究员</div>
+          <div class="col-divider"></div>
+          <div class="p-view view-old">
+            <div class="p-view-time">2025-11</div>
+            <div class="p-view-text">80% 手动编程，20% agent 辅助</div>
+          </div>
+          <div class="col-divider"></div>
+          <div class="p-view view-new">
+            <div class="p-view-time">2026-01</div>
+            <div class="p-view-text">80% agent，20% 编辑润色——几周内完成翻转</div>
+          </div>
+          <div class="p-quote">
+            <span class="p-quote-text">「约二十年编程生涯中对我基本编码工作流影响最大的变化，而且它只发生在几周内。」</span>
+            <span class="p-quote-attr">—— 2026-01-26</span>
+          </div>
+        </div>
+
+        <!-- DHH -->
+        <div class="person-col" id="pcol-1">
+          <div class="avatar">D</div>
+          <div class="p-name">DHH</div>
+          <div class="p-role">Rails 创始人</div>
+          <div class="col-divider"></div>
+          <div class="p-view view-old">
+            <div class="p-view-time">2025-07</div>
+            <div class="p-view-text">公开质疑 AI 编程价值，不买账</div>
+          </div>
+          <div class="col-divider"></div>
+          <div class="p-view view-new">
+            <div class="p-view-time">2025-12</div>
+            <div class="p-view-text">承认被 AI 说服，立场完全逆转</div>
+          </div>
+          <div class="p-quote">
+            <span class="p-quote-text">「就在去年夏天我还不信，但事实证明一半的抵触只是因为模型还不够好。现在这已经完全翻转了。」</span>
+            <span class="p-quote-attr">—— 2025-12</span>
+          </div>
+        </div>
+
+        <!-- antirez -->
+        <div class="person-col" id="pcol-2">
+          <div class="avatar">A</div>
+          <div class="p-name">antirez</div>
+          <div class="p-role">Redis 作者</div>
+          <div class="col-divider"></div>
+          <div class="p-view view-old">
+            <div class="p-view-time">2025-12</div>
+            <div class="p-view-text">实验性尝试 AI 编写 C 代码</div>
+          </div>
+          <div class="col-divider"></div>
+          <div class="p-view view-new">
+            <div class="p-view-time">2026-01</div>
+            <div class="p-view-text">发布 flux2.c，AI 完成核心逻辑</div>
+          </div>
+          <div class="p-quote">
+            <span class="p-quote-text">「这是我第一个自己没写一行代码的开源项目。」</span>
+            <span class="p-quote-attr">—— flux2.c README，2026-01</span>
+          </div>
+        </div>
+
+        <!-- Torvalds -->
+        <div class="person-col" id="pcol-3">
+          <div class="avatar">T</div>
+          <div class="p-name">Torvalds</div>
+          <div class="p-role">Linux 之父</div>
+          <div class="col-divider"></div>
+          <div class="p-view view-old">
+            <div class="p-view-time">长期</div>
+            <div class="p-view-text">对 AI 生成代码持怀疑态度</div>
+          </div>
+          <div class="col-divider"></div>
+          <div class="p-view view-new">
+            <div class="p-view-time">2025 末</div>
+            <div class="p-view-text">业余项目部分借助 AI 工具尝试</div>
+          </div>
+          <div class="p-quote">
+            <span class="p-quote-text">「我把中间人砍掉了——那个中间人就是我自己。这比我手写的好吗？当然好。」</span>
+            <span class="p-quote-attr">—— Phoronix，2026-01</span>
+          </div>
+        </div>
+
+        <!-- ESR -->
+        <div class="person-col" id="pcol-4">
+          <div class="avatar">E</div>
+          <div class="p-name">ESR</div>
+          <div class="p-role">开源先驱</div>
+          <div class="col-divider"></div>
+          <div class="p-view view-old">
+            <div class="p-view-time">背景立场</div>
+            <div class="p-view-text">长期关注程序员生存空间与软件工程范式</div>
+          </div>
+          <div class="col-divider"></div>
+          <div class="p-view view-new">
+            <div class="p-view-time">2026-02</div>
+            <div class="p-view-text">「马车鞭问题重演，程序员将成为历史」</div>
+          </div>
+          <div class="p-quote">
+            <span class="p-quote-text">「我开始意识到，我一直首先是一个系统设计师，代码只是手段。」</span>
+            <span class="p-quote-attr">—— X，2026-02-17</span>
+          </div>
+        </div>
+
+        <!-- Dogan -->
+        <div class="person-col" id="pcol-5">
+          <div class="avatar">G</div>
+          <div class="p-name">Dogan</div>
+          <div class="p-role">Google 首席工程师</div>
+          <div class="col-divider"></div>
+          <div class="p-view view-old">
+            <div class="p-view-time">2026-01</div>
+            <div class="p-view-text">「1 小时完成原本需 1 年的任务」</div>
+          </div>
+          <div class="col-divider"></div>
+          <div class="p-view view-new">
+            <div class="p-view-time">2026-01 · 结果</div>
+            <div class="p-view-text">880 万次浏览，机构内部的公开背书</div>
+          </div>
+          <div class="p-quote">
+            <span class="p-quote-text">「我给 Claude Code 描述了这个问题，它在一小时内生成了我们去年花了整年才构建出来的东西。」</span>
+            <span class="p-quote-attr">—— X，2026-01-02</span>
+          </div>
+        </div>
+
+        <!-- Yegge -->
+        <div class="person-col danger-col" id="pcol-6">
+          <div class="avatar">Y</div>
+          <div class="p-name">Yegge</div>
+          <div class="p-role">前 Google 工程师</div>
+          <div class="col-divider"></div>
+          <div class="p-view view-old">
+            <div class="p-view-time">2026-02</div>
+            <div class="p-view-text">推荐 AI 工具，但质疑价值流向何处</div>
+          </div>
+          <div class="col-divider"></div>
+          <div class="p-view view-new">
+            <div class="p-view-time">2026-02 · 警告</div>
+            <div class="p-view-text">「AI 只把难题留给人类，别高兴太早」</div>
+          </div>
+          <div class="p-quote">
+            <span class="p-quote-text">「AI 像吸血鬼一样把所有简单问题解决了，只把难题留给人类——而公司吸走了因此产生的全部价值。」</span>
+            <span class="p-quote-attr">—— Medium，2026-02-11</span>
+          </div>
+        </div>
+
+      </div>
+      <div class="source-note">来源：各人物 X / 博客发帖，2025-07 至 2026-02</div>
+    </div>
+
+    <!-- S6 Karpathy 深挖 -->
+    <div class="slide" id="s6">
+      <div class="slide-title" style="margin-bottom: 0; font-size: clamp(18px, 2.6vw, 32px);">Karpathy：从 vibe coding 到 agentic engineering</div>
+      <div class="karpathy-split">
+        <div class="karpathy-chart" id="chart-s6"></div>
+        <div class="karpathy-text">
+          <div class="quote-box">
+            「约<strong>二十年编程生涯</strong>中对我基本编码工作流影响最大的变化，而且它<strong>只发生在几周内</strong>。」
+            <div style="margin-top: 8px; font-size: 0.85em; color: var(--text-muted);">— Karpathy，2026-01-26</div>
+          </div>
+          <div class="key-tag">
+            <div class="tag-dot"></div>
+            不是渐进适应，是阈值式翻转
+          </div>
+          <div style="font-size: clamp(10px, 1.2vw, 14px); color: var(--text-muted); line-height: 1.6; padding: 3% 0; border-top: 1px solid rgba(255,255,255,0.06);">
+            2026-02 起改称「agentic engineering」——「这已是专业方法论，不是随意玩耍」
+          </div>
+        </div>
+      </div>
+      <div class="source-note">来源：Karpathy X 帖，2026-01-26 / The New Stack，2026-02</div>
+    </div>
+
+    <!-- S7 质量暗面——多了，但不一定更好 -->
+    <div class="slide" id="s7">
+      <div class="slide-title" style="margin-bottom: 0; font-size: clamp(18px, 2.8vw, 36px);">多了，但不一定更好</div>
+      <div class="quality-grid">
+        <div class="quality-side good" id="s7-good">
+          <div class="side-header">生产力提升了</div>
+          <div class="quality-metric">
+            <div class="metric-num">+55%</div>
+            <div class="metric-desc">Accenture RCT：简单任务完成速度提升 55%（161 min → 71 min）</div>
+            <div class="metric-source">来源：GitHub Blog，2024-05-13</div>
+          </div>
+          <div class="quality-metric">
+            <div class="metric-num">46%</div>
+            <div class="metric-desc">GitHub Copilot 在部分场景贡献代码量占比</div>
+            <div class="metric-source">来源：GitHub，2025</div>
+          </div>
+        </div>
+        <div class="quality-divider">
+          <div class="vs-text">VS</div>
+        </div>
+        <div class="quality-side bad" id="s7-bad">
+          <div class="side-header">但质量下降了</div>
+          <div class="quality-metric">
+            <div class="metric-num">1.7×</div>
+            <div class="metric-desc">AI 辅助代码缺陷率是人工编写的 1.7 倍</div>
+            <div class="metric-source">来源：CodeRabbit，2026-01</div>
+          </div>
+          <div class="quality-metric">
+            <div class="metric-num">+107%</div>
+            <div class="metric-desc">开源代码安全漏洞同比增长 107%</div>
+            <div class="metric-source">来源：Black Duck OSSRA，2026-02-25</div>
+          </div>
+          <div class="quality-metric">
+            <div class="metric-num">-19%</div>
+            <div class="metric-desc">有经验开发者用 AI 后完成时间反而慢 19%（复杂真实代码库场景）</div>
+            <div class="metric-source">来源：METR，2025-07-10</div>
+          </div>
+        </div>
+      </div>
+      <div class="source-note">来源：GitHub Blog 2024-05-13 / CodeRabbit 2026-01 / Black Duck OSSRA 2026-02-25 / METR 2025-07-10</div>
+    </div>
+
+    <!-- S8 FastRender 反例 -->
+    <div class="slide" id="s8">
+      <div class="case-tag">真实案例</div>
+      <div class="slide-title" style="margin-bottom: 0; color: var(--accent-danger); font-size: clamp(18px, 2.8vw, 36px);">300 万行代码，从未可编译</div>
+      <div class="fast-body">
+        <div class="fast-left">
+          <div class="incident-desc">
+            <strong style="color: var(--text-primary);">2026-01</strong>，Cursor CEO 宣布：用数百个 AI agent，在一周内自主构建浏览器 <strong style="color: var(--text-primary);">FastRender</strong>，生成 300 万行代码。<br><br>
+            独立核实结果——
+          </div>
+          <div class="verdict-green">
+            这不是 AI 笨，<br>这是<strong>系统架构没有人监管</strong>的结果。<br><br>
+            量的堆叠，没有质的约束，<br>得到的是代码垃圾山。
+          </div>
+        </div>
+        <div class="fast-right">
+          <div class="fail-metric">
+            <div class="fail-num">0</div>
+            <div class="fail-label">最近 100 次 commit 编译成功次数</div>
+          </div>
+          <div class="fail-metric">
+            <div class="fail-num">88%</div>
+            <div class="fail-label">CI 任务失败率</div>
+          </div>
+          <div class="fail-metric">
+            <div class="fail-num">1.3/5</div>
+            <div class="fail-label">可维护性评分（所有被分析系统最低 5%）</div>
+          </div>
+        </div>
+      </div>
+      <div class="source-note">来源：The Register，2026-01-22 / SIG 分析，2026-01</div>
+    </div>
+
+    <!-- S9 本质洞察——人没掌舵 -->
+    <div class="slide" id="s9">
+      <div class="pivot-title" id="s9-title">问题不在 AI，在于没有人在掌舵</div>
+      <div class="pivot-points">
+        <div class="pivot-point" id="s9-p1">
+          <div class="pivot-index">01</div>
+          <div class="pivot-text">代码量<em>↑</em> + 把关力<em>↓</em> = 缺陷率<em>↑</em>　　这是因果，不是巧合</div>
+        </div>
+        <div class="pivot-point" id="s9-p2">
+          <div class="pivot-index">02</div>
+          <div class="pivot-text">门槛降低 ≠ 专业判断被替代　　工具更民主，判断更稀缺</div>
+        </div>
+        <div class="pivot-point" id="s9-p3">
+          <div class="pivot-index">03</div>
+          <div class="pivot-text">工具越强，<em>掌舵者的价值越大</em>　　没有人掌舵，AI 只会跑得更快、跑偏更远</div>
+        </div>
+      </div>
+      <div class="pivot-evidence">
+        例证：FastRender — <strong>0 次架构评审</strong> → <strong>88% 代码被标记为失败</strong>，最终 88% 代码被替换
+      </div>
+    </div>
+
+    <!-- S10 Yegge 警示 -->
+    <div class="slide" id="s10">
+      <div class="slide-title" style="margin-bottom: 0; font-size: clamp(18px, 2.6vw, 32px);">不是危言耸听——AI 吸血鬼论</div>
+      <div class="yegge-body">
+        <div class="yegge-points">
+          <div class="yegge-point">
+            <div class="point-icon">🩸</div>
+            <div class="point-text">AI 把<strong>所有简单问题</strong>都解决掉，只把难题留给人类</div>
+          </div>
+          <div class="yegge-point">
+            <div class="point-icon">💰</div>
+            <div class="point-text"><strong>公司吸走</strong>了开发者因 AI 提效产生的全部价值——更快交付，但工资不变</div>
+          </div>
+          <div class="yegge-point">
+            <div class="point-icon">⚠️</div>
+            <div class="point-text">工作量增加，裁员在进行。<strong>提效的收益流向了组织，成本留给个人</strong></div>
+          </div>
+          <div class="yegge-point" style="border: 1px solid rgba(0,255,136,0.2); background: rgba(0,255,136,0.05);">
+            <div class="point-icon">📝</div>
+            <div class="point-text">Yegge 同时<strong>力推 Claude Code</strong>——不是反 AI，是在问「谁获益」</div>
+          </div>
+        </div>
+        <div class="yegge-verdict">
+          <div class="author-tag">Steve Yegge · 前 Google/Amazon · 40 年经验 · Medium 2026-02-11</div>
+          <div class="verdict-q">AI 提效产生的价值，流向了谁？</div>
+          <div class="verdict-sub">
+            「我是一个完全不具代表性的<br>普通开发者」<br><br>
+            对于大多数没有他条件的开发者，<br>他的态度里有同情，有担忧，<br>不是简单的「赶紧拥抱」
+          </div>
+        </div>
+      </div>
+      <div class="source-note">来源：Steve Yegge，The AI Vampire，Medium，2026-02-11</div>
+    </div>
+
+    <!-- S11 技能栈重构 -->
+    <div class="slide" id="s11">
+      <div class="slide-title" style="margin-bottom: 0; font-size: clamp(18px, 2.6vw, 32px);">技能栈正在重估</div>
+      <div class="skills-body">
+        <div class="skills-col">
+          <div class="col-header devalue">正在贬值</div>
+          <div class="skill-item">
+            <div class="skill-dot red"></div>
+            <div class="skill-name">语法记忆与框架 API 知识</div>
+            <div class="skill-note">贬值最快</div>
+          </div>
+          <div class="skill-item">
+            <div class="skill-dot red"></div>
+            <div class="skill-name">模板代码逐行实现能力</div>
+            <div class="skill-note">被加速替代</div>
+          </div>
+          <div class="skill-item">
+            <div class="skill-dot red"></div>
+            <div class="skill-name">框架细节配置执行</div>
+            <div class="skill-note">可自动化</div>
+          </div>
+          <div style="padding: 10px 12px; font-size: clamp(9px, 1vw, 12px); color: var(--text-muted); line-height: 1.6;">
+            「瓶颈已从写代码移动到想清楚要什么」<br>— Karpathy
+          </div>
+        </div>
+        <div style="width: 1px; background: rgba(255,255,255,0.06);"></div>
+        <div class="skills-col">
+          <div class="col-header upvalue">正在升值</div>
+          <div class="skill-item">
+            <div class="skill-dot green"></div>
+            <div class="skill-name">系统设计与架构判断</div>
+            <div class="skill-note">升值最快</div>
+          </div>
+          <div class="skill-item">
+            <div class="skill-dot green"></div>
+            <div class="skill-name">需求澄清与问题拆解</div>
+            <div class="skill-note">核心工程能力</div>
+          </div>
+          <div class="skill-item">
+            <div class="skill-dot green"></div>
+            <div class="skill-name">AI 输出质量判断与纠错</div>
+            <div class="skill-note">持续必要</div>
+          </div>
+          <div class="skill-item">
+            <div class="skill-dot green"></div>
+            <div class="skill-name">缰绳工程（Harness Engineering）</div>
+            <div class="skill-note">新兴纪律</div>
+          </div>
+        </div>
+      </div>
+      <div class="beck-quote">
+        「AI 淘汰的是语法记忆和框架 API 知识，放大的是视野、策略和架构品味」— Kent Beck（极限编程之父）
+      </div>
+      <div class="source-note">来源：Kent Beck Hacker News / Mitchell Hashimoto / OpenAI 2026-02 / Martin Fowler</div>
+    </div>
+
+    <!-- S12 新技能栈排序 -->
+    <div class="slide" id="s12">
+      <div class="slide-title" style="margin-bottom: 0; font-size: clamp(18px, 2.6vw, 32px);">新技能栈排序——有判断，不骑墙</div>
+      <div class="stack-list">
+        <div class="stack-item">
+          <div class="stack-rank">01</div>
+          <div class="stack-content">
+            <div class="stack-name">系统设计判断</div>
+            <div class="stack-desc">当代码生成被自动化，划分系统边界的判断变得更值钱——AI 在这里要么依赖人的输入，要么犯大错</div>
+          </div>
+        </div>
+        <div class="stack-item">
+          <div class="stack-rank">02</div>
+          <div class="stack-content">
+            <div class="stack-name">需求澄清与问题拆解</div>
+            <div class="stack-desc">Prompt 质量决定 agent 输出质量，问题拆解的清晰度决定 AI 能不能工作——这是核心工程能力</div>
+          </div>
+        </div>
+        <div class="stack-item">
+          <div class="stack-rank">03</div>
+          <div class="stack-content">
+            <div class="stack-name">AI 输出审查</div>
+            <div class="stack-desc">96% 的开发者不完全信任 AI 生成的代码——理解 AI 犯错的模式，能发现逻辑正确但语义错误的实现</div>
+          </div>
+        </div>
+        <div class="stack-item">
+          <div class="stack-rank">04</div>
+          <div class="stack-content">
+            <div class="stack-name">缰绳工程（Harness Engineering）</div>
+            <div class="stack-desc">不是试图让 AI 不犯错，而是设计系统让犯错代价尽量低——测试、类型检查、CI 约束形成护栏</div>
+          </div>
+        </div>
+      </div>
+      <div class="esr-quote">「我一直首先是一个系统设计师，代码只是手段。」— ESR（《大教堂与集市》作者），2026-02-17</div>
+      <div class="source-note">来源：ESR X 帖 2026-02-17 / Sonar 2025 / Mitchell Hashimoto / OpenAI 2026-02</div>
+    </div>
+
+    <!-- S13 METR 信号 -->
+    <div class="slide" id="s13">
+      <div class="big-quote" id="s13-quote">
+        30-50% 的开发者拒绝参与不用 AI 的实验——这本身就是答案
+      </div>
+      <div class="signal-blocks">
+        <div class="signal-item green">
+          <div class="sig-label">信号含义</div>
+          <div class="sig-text">AI 工具已深度嵌入工作流<br>「有没有 AI」不再是可切换的变量</div>
+        </div>
+        <div class="signal-item" style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08);">
+          <div class="sig-label">类比</div>
+          <div class="sig-text" style="color: var(--text-secondary);">就像没法让习惯 IDE 的开发者<br>「回到记事本写代码」</div>
+        </div>
+        <div class="signal-item" style="background: rgba(0,255,136,0.04); border: 1px solid rgba(0,255,136,0.15);">
+          <div class="sig-label">人的判断不可替代</div>
+          <div class="sig-text">工具已内化为判断的延伸<br>「可选」→「不可或缺」</div>
+        </div>
+      </div>
+      <div class="source-note">来源：METR，We are Changing our Developer Productivity Experiment Design，2026-02-24</div>
+    </div>
+
+    <!-- S14 2-3 年押注 -->
+    <div class="slide" id="s14">
+      <div class="slide-title" style="margin-bottom: 0; font-size: clamp(18px, 2.6vw, 32px);">明确立场，不骑墙——2-3 年押注</div>
+      <div class="bet-cards">
+        <div class="bet-card">
+          <div class="bet-card-title">AI 代码渗透率</div>
+          <div class="bet-card-content">
+            AI 辅助代码比例将持续上升，<strong>不会逆转</strong>。SemiAnalysis 预测：2026 年底 Claude Code 单工具将占 GitHub 日提交量 <strong>20%+</strong>，所有 AI 工具合计更高。<br><br>
+            但「AI 写所有代码」与「AI 写大部分代码」之间的差异将变得越来越重要——不是数量差异，是<strong>质量控制方式</strong>的差异。
+          </div>
+        </div>
+        <div class="bet-card">
+          <div class="bet-card-title">开发者分化加剧</div>
+          <div class="bet-card-content">
+            初级/高级开发者能力鸿沟不会因 AI 缩小，大概率会<strong>扩大</strong>。<br><br>
+            AI 是能力放大器——放大既有能力，同时放大既有差距。<br><br>
+            初级开发者跳过理解过程，积累表面产出；高级开发者加速执行，判断仍是自己的。两条路，越走越远。
+          </div>
+        </div>
+        <div class="bet-card">
+          <div class="bet-card-title">职业定义重构</div>
+          <div class="bet-card-content">
+            「软件工程师」职位头衔会演变，方向是「<strong>builder</strong>」：能清楚描述要什么、验证结果的人，才算会「写」软件。<br><br>
+            时间线比工具本身的演进慢——职业市场摩擦更多。但方向已定，摩擦只是延迟。
+          </div>
+        </div>
+      </div>
+      <div class="core-bet">
+        <div class="core-bet-text">
+          接下来 2-3 年最稀缺的能力：<br>在 AI 充分参与的系统里，保持对系统整体行为的理解和控制
+        </div>
+      </div>
+      <div class="source-note">来源：SemiAnalysis 2026-02 / Anthropic RCT 2026-01 / Science 2026-01</div>
+    </div>
+
+    <!-- S15 结尾 -->
+    <div class="slide" id="s15">
+      <div class="final-quote" id="s15-quote">
+        「2026 年每个人都会 vibe code 自己的工具。到年底，每个人都会开始意识到自己到底给自己建了什么样的负担。」
+      </div>
+      <div class="final-attr">— Daniel Stenberg，cURL 创始人，FOSDEM 2026</div>
+      <div class="final-plain">这不是悲观主义，是工程现实主义。</div>
+      <div class="final-accent">能理解自己构建了什么的人，在这个时代价值会持续上升。不管职位头衔叫什么。</div>
+    </div>
+
+  </div><!-- end slide-container -->
+</div><!-- end stage -->
+
+<script>
+// ===== 核心状态 =====
+const TOTAL = 15;
+let current = 1;
+let isAnimating = false;
+
+// ===== 图表实例 =====
+let chartS3 = null;
+let chartS6 = null;
+
+// ===== 初始化导航点 =====
+function initNav() {
+  const nav = document.getElementById('top-nav');
+  for (let i = 1; i <= TOTAL; i++) {
+    const dot = document.createElement('div');
+    dot.className = 'nav-dot';
+    dot.dataset.slide = i;
+    dot.addEventListener('click', () => goTo(i));
+    nav.appendChild(dot);
+  }
+  document.getElementById('total-pages').textContent = TOTAL;
+}
+
+// ===== 更新 UI =====
+function updateUI(idx) {
+  document.querySelectorAll('.nav-dot').forEach((d, i) => {
+    d.classList.toggle('active', i + 1 === idx);
+  });
+  document.getElementById('cur-page').textContent = idx;
+}
+
+// ===== 幻灯片切换 =====
+function goTo(idx, dir) {
+  if (isAnimating || idx < 1 || idx > TOTAL || idx === current) return;
+  isAnimating = true;
+
+  const fromEl = document.getElementById('s' + current);
+  const toEl   = document.getElementById('s' + idx);
+  const direction = dir || (idx > current ? 1 : -1);
+
+  // 设置进入帧
+  gsap.set(toEl, { opacity: 0, x: direction * 60 });
+  toEl.classList.add('active');
+
+  const tl = gsap.timeline({
+    onComplete: () => {
+      fromEl.classList.remove('active');
+      gsap.set(fromEl, { opacity: 0, x: 0 });
+      current = idx;
+      isAnimating = false;
+      updateUI(current);
+      runSlideAnimation(current);
+    }
+  });
+
+  tl.to(fromEl, { opacity: 0, x: -direction * 40, duration: 0.3, ease: 'power2.in' }, 0)
+    .to(toEl,   { opacity: 1, x: 0,               duration: 0.4, ease: 'power2.out' }, 0.15);
+}
+
+function next() { goTo(current + 1, 1); }
+function prev() { goTo(current - 1, -1); }
+
+// ===== 键盘 / 点击 =====
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ') { e.preventDefault(); next(); }
+  if (e.key === 'ArrowLeft'  || e.key === 'ArrowUp')                     { e.preventDefault(); prev(); }
+});
+
+document.getElementById('slide-container').addEventListener('click', e => {
+  if (e.target.closest('#top-nav') || e.target.closest('#pdf-btn')) return;
+  const rect = e.currentTarget.getBoundingClientRect();
+  e.clientX - rect.left > rect.width / 2 ? next() : prev();
+});
+
+// ===== S1 动效 =====
+function animateS1() {
+  const el = document.getElementById('s1');
+  const children = el.querySelectorAll('.brand-tag, .main-title, .sub-line, .core-verdict');
+  gsap.fromTo(children,
+    { opacity: 0, y: 30 },
+    { opacity: 1, y: 0, duration: 0.7, stagger: 0.2, ease: 'power2.out' }
+  );
+}
+
+// ===== S2 动效 =====
+function animateS2() {
+  gsap.fromTo('#s2 .tweet-block',
+    { opacity: 0, x: -50 },
+    { opacity: 1, x: 0, duration: 0.6, ease: 'power2.out' }
+  );
+  gsap.fromTo('#s2 .time-item',
+    { opacity: 0, x: 40 },
+    { opacity: 1, x: 0, duration: 0.5, stagger: 0.15, delay: 0.3, ease: 'back.out(1.2)' }
+  );
+  gsap.fromTo('#s2 .footnote-box',
+    { opacity: 0 },
+    { opacity: 1, duration: 0.5, delay: 0.8 }
+  );
+}
+
+// ===== S3 图表 =====
+function initChartS3() {
+  const el = document.getElementById('chart-s3');
+  if (!el) return;
+  if (chartS3) { chartS3.resize(); return; }
+
+  chartS3 = echarts.init(el, 'dark');
+  const option = {
+    backgroundColor: 'transparent',
+    grid: { top: '10%', bottom: '15%', left: '5%', right: '12%', containLabel: true },
+    tooltip: {
+      trigger: 'axis',
+      backgroundColor: '#1a1a1a',
+      borderColor: 'rgba(0,255,136,0.3)',
+      textStyle: { color: '#fff', fontSize: 12 },
+      formatter: params => `${params[0].name}<br/>AI代码占比：<strong style="color:#00ff88">${params[0].value}%</strong>`
+    },
+    xAxis: {
+      type: 'category',
+      data: ['2022 Q1', '2022 Q3', '2023 Q1', '2023 Q3', '2024 Q1', '2024 Q3', '2025 初'],
+      axisLine: { lineStyle: { color: 'rgba(255,255,255,0.15)' } },
+      axisLabel: { color: '#888', fontSize: 11 },
+      splitLine: { show: false }
+    },
+    yAxis: {
+      type: 'value',
+      min: 0,
+      max: 35,
+      axisLabel: { color: '#888', fontSize: 11, formatter: '{value}%' },
+      splitLine: { lineStyle: { color: 'rgba(255,255,255,0.05)' } }
+    },
+    series: [{
+      name: '美国',
+      type: 'line',
+      data: [5, 7, 10, 14, 18, 23, 29],
+      smooth: true,
+      symbol: 'circle',
+      symbolSize: 8,
+      lineStyle: { color: '#00ff88', width: 3 },
+      itemStyle: { color: '#00ff88', borderWidth: 2, borderColor: '#0a0a0a' },
+      areaStyle: {
+        color: {
+          type: 'linear', x: 0, y: 0, x2: 0, y2: 1,
+          colorStops: [
+            { offset: 0, color: 'rgba(0,255,136,0.2)' },
+            { offset: 1, color: 'rgba(0,255,136,0.01)' }
+          ]
+        }
+      },
+      markPoint: {
+        data: [{ type: 'max', name: '最高点' }],
+        itemStyle: { color: '#00ff88' },
+        label: { color: '#000', fontSize: 12, fontWeight: 700, formatter: '{c}%' }
+      },
+      label: { show: false }
+    }],
+    graphic: [
+      { type: 'text', left: '10%', top: '20%', style: { text: '德国 23%', fill: 'rgba(255,255,255,0.35)', fontSize: 11 } },
+      { type: 'text', left: '10%', top: '30%', style: { text: '法国 24%', fill: 'rgba(255,255,255,0.35)', fontSize: 11 } },
+      { type: 'text', left: '10%', top: '40%', style: { text: '印度 20%', fill: 'rgba(255,255,255,0.35)', fontSize: 11 } },
+      { type: 'text', left: '10%', top: '50%', style: { text: '中国 12%', fill: 'rgba(255,255,255,0.35)', fontSize: 11 } },
+      { type: 'text', left: '10%', top: '60%', style: { text: '俄罗斯 15%', fill: 'rgba(255,255,255,0.35)', fontSize: 11 } }
+    ]
+  };
+  chartS3.setOption(option);
+}
+
+function animateS3() {
+  gsap.fromTo('#s3 .stat-card',
+    { opacity: 0, y: 30 },
+    { opacity: 1, y: 0, duration: 0.5, stagger: 0.15, delay: 0.3, ease: 'back.out(1.2)' }
+  );
+  setTimeout(initChartS3, 200);
+}
+
+// ===== S4 动效（门槛重构） =====
+function animateS4() {
+  gsap.fromTo('#s4 .data-block',
+    { opacity: 0, y: 30 },
+    { opacity: 1, y: 0, duration: 0.5, stagger: 0.2, ease: 'back.out(1.2)' }
+  );
+  gsap.fromTo('#s4 .quote-col > *',
+    { opacity: 0, x: 30 },
+    { opacity: 1, x: 0, duration: 0.5, stagger: 0.15, delay: 0.3, ease: 'power2.out' }
+  );
+  gsap.fromTo('#s4 .transition-line',
+    { opacity: 0 },
+    { opacity: 1, duration: 0.6, delay: 0.8 }
+  );
+}
+
+// ===== S5 人物列动效 =====
+function animateS5() {
+  gsap.fromTo('#persons-grid .person-col',
+    { opacity: 0, y: 24 },
+    { opacity: 1, y: 0, duration: 0.45, stagger: 0.1, ease: 'power2.out' }
+  );
+  gsap.fromTo('#persons-grid .p-view.view-new',
+    { opacity: 0 },
+    { opacity: 1, duration: 0.4, stagger: 0.1, delay: 0.8, ease: 'power2.out' }
+  );
+}
+
+// ===== S6 Karpathy 图表 =====
+function initChartS6() {
+  const el = document.getElementById('chart-s6');
+  if (!el) return;
+  if (chartS6) { chartS6.resize(); return; }
+
+  chartS6 = echarts.init(el, 'dark');
+  const option = {
+    backgroundColor: 'transparent',
+    grid: { top: '5%', bottom: '5%', left: '5%', right: '5%', containLabel: true },
+    tooltip: {
+      trigger: 'axis',
+      axisPointer: { type: 'shadow' },
+      backgroundColor: '#1a1a1a',
+      borderColor: 'rgba(255,255,255,0.1)',
+      textStyle: { color: '#fff', fontSize: 12 }
+    },
+    legend: {
+      top: 'bottom',
+      textStyle: { color: '#888', fontSize: 11 },
+      data: ['手动编码', 'Agent 编程']
+    },
+    xAxis: {
+      type: 'value',
+      max: 100,
+      axisLabel: { color: '#888', formatter: '{value}%', fontSize: 11 },
+      splitLine: { lineStyle: { color: 'rgba(255,255,255,0.05)' } }
+    },
+    yAxis: {
+      type: 'category',
+      data: ['2025-11', '2026-01'],
+      axisLabel: { color: '#ccc', fontSize: 13, fontWeight: 700 },
+      axisLine: { lineStyle: { color: 'rgba(255,255,255,0.1)' } }
+    },
+    series: [
+      {
+        name: '手动编码',
+        type: 'bar',
+        stack: 'total',
+        data: [80, 20],
+        itemStyle: { color: 'rgba(0,204,255,0.6)', borderRadius: [4, 0, 0, 4] },
+        label: { show: true, position: 'insideLeft', color: '#fff', fontSize: 13, fontWeight: 700, formatter: '{c}%' }
+      },
+      {
+        name: 'Agent 编程',
+        type: 'bar',
+        stack: 'total',
+        data: [20, 80],
+        itemStyle: { color: 'rgba(0,255,136,0.7)', borderRadius: [0, 4, 4, 0] },
+        label: { show: true, position: 'insideRight', color: '#000', fontSize: 13, fontWeight: 700, formatter: '{c}%' }
+      }
+    ]
+  };
+  chartS6.setOption(option);
+}
+
+function animateS6() {
+  gsap.fromTo('#s6 .karpathy-text > *',
+    { opacity: 0, x: 30 },
+    { opacity: 1, x: 0, duration: 0.5, stagger: 0.15, delay: 0.3, ease: 'power2.out' }
+  );
+  setTimeout(initChartS6, 200);
+}
+
+// ===== S7 质量暗面动效 =====
+function animateS7() {
+  gsap.fromTo('#s7-good',
+    { opacity: 0, x: -50 },
+    { opacity: 1, x: 0, duration: 0.6, ease: 'power2.out' }
+  );
+  gsap.fromTo('#s7-bad',
+    { opacity: 0, x: 50 },
+    { opacity: 1, x: 0, duration: 0.6, ease: 'power2.out' }
+  );
+  gsap.fromTo('#s7-bad .quality-metric',
+    { opacity: 0, y: 20 },
+    { opacity: 1, y: 0, duration: 0.4, stagger: 0.15, delay: 0.5, ease: 'back.out(1.1)' }
+  );
+}
+
+// ===== S8 FastRender 动效 =====
+function animateS8() {
+  gsap.fromTo('#s8 .case-tag',
+    { opacity: 0, y: -10 },
+    { opacity: 1, y: 0, duration: 0.4, ease: 'power2.out' }
+  );
+  gsap.fromTo('#s8 .incident-desc',
+    { opacity: 0, x: -30 },
+    { opacity: 1, x: 0, duration: 0.5, delay: 0.2, ease: 'power2.out' }
+  );
+  gsap.fromTo('#s8 .fail-metric',
+    { opacity: 0, x: 40 },
+    { opacity: 1, x: 0, duration: 0.5, stagger: 0.15, delay: 0.3, ease: 'back.out(1.2)' }
+  );
+  gsap.fromTo('#s8 .verdict-green',
+    { opacity: 0 },
+    { opacity: 1, duration: 0.5, delay: 0.9 }
+  );
+}
+
+// ===== S9 本质洞察动效 =====
+function animateS9() {
+  gsap.fromTo('#s9-title',
+    { opacity: 0, y: -20 },
+    { opacity: 1, y: 0, duration: 0.7, ease: 'power2.out' }
+  );
+  gsap.fromTo(['#s9-p1', '#s9-p2', '#s9-p3'],
+    { opacity: 0, x: -30 },
+    { opacity: 1, x: 0, duration: 0.5, stagger: 0.2, delay: 0.5, ease: 'power2.out' }
+  );
+  gsap.fromTo('#s9 .pivot-evidence',
+    { opacity: 0 },
+    { opacity: 1, duration: 0.5, delay: 1.3 }
+  );
+}
+
+// ===== S10 Yegge 动效 =====
+function animateS10() {
+  gsap.fromTo('#s10 .yegge-point',
+    { opacity: 0, x: -30 },
+    { opacity: 1, x: 0, duration: 0.5, stagger: 0.12, ease: 'power2.out' }
+  );
+  gsap.fromTo('#s10 .yegge-verdict > *',
+    { opacity: 0, y: 20 },
+    { opacity: 1, y: 0, duration: 0.5, stagger: 0.15, delay: 0.5, ease: 'power2.out' }
+  );
+}
+
+// ===== S11 动效 =====
+function animateS11() {
+  gsap.fromTo('#s11 .skills-col:first-child .skill-item',
+    { opacity: 0, x: -30 },
+    { opacity: 1, x: 0, duration: 0.4, stagger: 0.1, ease: 'power2.out' }
+  );
+  gsap.fromTo('#s11 .skills-col:last-child .skill-item',
+    { opacity: 0, x: 30 },
+    { opacity: 1, x: 0, duration: 0.4, stagger: 0.1, delay: 0.2, ease: 'power2.out' }
+  );
+  gsap.fromTo('#s11 .beck-quote',
+    { opacity: 0 },
+    { opacity: 1, duration: 0.5, delay: 0.8 }
+  );
+}
+
+// ===== S12 动效 =====
+function animateS12() {
+  gsap.fromTo('#s12 .stack-item',
+    { opacity: 0, y: 25 },
+    { opacity: 1, y: 0, duration: 0.5, stagger: 0.15, ease: 'back.out(1.1)' }
+  );
+  gsap.fromTo('#s12 .esr-quote',
+    { opacity: 0 },
+    { opacity: 1, duration: 0.5, delay: 0.8 }
+  );
+}
+
+// ===== S13 METR 信号动效 =====
+function animateS13() {
+  gsap.fromTo('#s13-quote',
+    { opacity: 0, scale: 0.9 },
+    { opacity: 1, scale: 1, duration: 0.7, ease: 'back.out(1.1)' }
+  );
+  gsap.fromTo('#s13 .signal-item',
+    { opacity: 0, y: 30 },
+    { opacity: 1, y: 0, duration: 0.5, stagger: 0.15, delay: 0.5, ease: 'power2.out' }
+  );
+}
+
+// ===== S14 押注动效 =====
+function animateS14() {
+  gsap.fromTo('#s14 .bet-card',
+    { opacity: 0, y: 40 },
+    { opacity: 1, y: 0, duration: 0.5, stagger: 0.15, ease: 'back.out(1.1)' }
+  );
+  gsap.fromTo('#s14 .core-bet',
+    { opacity: 0, scale: 0.95 },
+    { opacity: 1, scale: 1, duration: 0.6, delay: 0.7, ease: 'power2.out' }
+  );
+}
+
+// ===== S15 打字机动效 =====
+function animateS15() {
+  const quoteEl = document.getElementById('s15-quote');
+  const originalText = quoteEl.textContent.trim();
+  const words = originalText.split(/(\s+)/);
+
+  // 隐藏署名和底部文字，等引文打完再淡入
+  gsap.set('#s15 .final-attr, #s15 .final-plain, #s15 .final-accent', { opacity: 0, y: 20 });
+
+  // 清空引文元素，准备逐词填入
+  quoteEl.textContent = '';
+  quoteEl.style.opacity = '1';
+
+  let wordIndex = 0;
+  const interval = setInterval(() => {
+    if (wordIndex < words.length) {
+      quoteEl.textContent += words[wordIndex];
+      wordIndex++;
+    } else {
+      clearInterval(interval);
+      // 引文显示完成后淡入署名和底部文字
+      gsap.to('#s15 .final-attr, #s15 .final-plain, #s15 .final-accent',
+        { opacity: 1, y: 0, duration: 0.6, stagger: 0.3, ease: 'power2.out' }
+      );
+    }
+  }, 80);
+}
+
+// ===== 统一分发动效 =====
+function runSlideAnimation(idx) {
+  const map = {
+    1: animateS1, 2: animateS2, 3: animateS3, 4: animateS4,
+    5: animateS5, 6: animateS6, 7: animateS7, 8: animateS8,
+    9: animateS9, 10: animateS10, 11: animateS11, 12: animateS12,
+    13: animateS13, 14: animateS14, 15: animateS15
+  };
+  if (map[idx]) map[idx]();
+}
+
+// ===== 窗口 resize：ECharts 自适应 =====
+window.addEventListener('resize', () => {
+  if (chartS3) chartS3.resize();
+  if (chartS6) chartS6.resize();
+});
+
+// ===== 启动 =====
+initNav();
+document.getElementById('s1').classList.add('active');
+updateUI(1);
+setTimeout(() => animateS1(), 100);
+</script>
+</body>
+</html>
