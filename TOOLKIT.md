@@ -15,13 +15,13 @@
 |------|------|
 | 用途 | 从 YouTube / B站提取字幕，转为写作素材 |
 | 安装方式 | `pip install yt-dlp` |
-| Skill 路径 | `~/.claude/commands/source-import.md` |
-| 清洗脚本 | `~/.claude/commands/source-import/scripts/clean_srt.py` |
+| Legacy Claude command 路径 | `~/.claude/commands/source-import.md` |
+| 清洗脚本 | `~/.claude/commands/source-import/scripts/clean_srt.py`（legacy） |
 | 输出位置 | `洞察/{项目}/source/materials-{标题}.md` |
 | 触发方式 | 把视频链接发给 Team Lead，说"导入这个视频" |
 
 **使用经验：**
-- B 站需要 Cookie 文件：`~/.claude/cookies/bilibili-cookies.txt`
+- B 站需要 Cookie 文件：建议放在工具无关的本地配置路径；旧 Claude 版本使用 `~/.claude/cookies/bilibili-cookies.txt`
   - 用 Chrome 扩展 [Get cookies.txt LOCALLY](https://chromewebstore.google.com/detail/get-cookiestxt-locally/cclelndahbckbenkjhflpdbgdldlbecc) 导出
   - Cookie 过期后重新导出即可
 - B 站字幕类型优先用 `ai-zh`（AI 自动生成），质量够用
@@ -61,7 +61,7 @@
 | 用途 | 16 个平台内容抓取：Twitter/X、小红书、公众号、B站、YouTube、Reddit、微博、V2EX、RSS、抖音、LinkedIn、小宇宙播客、Exa 语义搜索、任意网页 |
 | 核心优势 | 完全免费，无需 API Key，中文平台覆盖最全 |
 | 安装方式 | `pipx install https://github.com/Panniantong/agent-reach/archive/main.zip` |
-| Skill 路径 | `~/.claude/commands/agent-reach.md` |
+| Legacy Claude command 路径 | `~/.claude/commands/agent-reach.md` |
 | 触发方式 | 自动识别（说"搜推特"、"帮我查"、"公众号"等即触发） |
 | 来源 | https://github.com/Panniantong/Agent-Reach |
 
@@ -175,7 +175,7 @@ npm install -g xreach-cli
 xreach auth extract --cookie-source chrome
 
 # 错误信息：
-# Cookie file not found: C:\Users\neusu\Library\Application Support\Google\Chrome\Default\Cookies
+# Cookie file not found: <CHROME_PROFILE>/Cookies
 # （路径检测错误：Library 是 macOS 路径，Windows 应为 AppData）
 ```
 
@@ -235,6 +235,17 @@ xreach tweets @karpathy -n 20 --json
 
 ## 三、浏览器自动化
 
+### agent-browser skill
+**状态：** ✅ 已安装
+
+| 项目 | 说明 |
+|------|------|
+| 用途 | AI agent 专用浏览器自动化 CLI，简化网页交互、数据提取、表单填写等任务 |
+| Skill 路径 | 系统技能（通过 Skill 工具自动触发） |
+| 触发方式 | 说"打开网站"、"填表单"、"点击按钮"、"截图"、"抓取数据"等 |
+| 核心优势 | 比 Playwright 更易用，自动处理常见交互场景 |
+| 适合场景 | 快速网页操作、数据提取、Web 应用测试 |
+
 ### Playwright MCP
 **状态：** ✅ 已安装
 
@@ -243,7 +254,11 @@ xreach tweets @karpathy -n 20 --json
 | 用途 | 程序化控制浏览器：打开页面、点击、截图、填表单 |
 | 调用方式 | `mcp__Playwright__*` 工具族 |
 | 适合场景 | 需要自动化抓取、页面交互的研究任务 |
-| 局限 | 需要 Claude 编写控制逻辑，有一定门槛 |
+| 局限 | 需要 agent 编写控制逻辑，有一定门槛 |
+
+**agent-browser vs Playwright：**
+- agent-browser：高级封装，自然语言触发，适合快速任务
+- Playwright：底层控制，需要编写代码，适合复杂自定义场景
 
 ---
 
@@ -255,7 +270,7 @@ xreach tweets @karpathy -n 20 --json
 | 项目 | 说明 |
 |------|------|
 | 用途 | 创建、优化、评测 Skill |
-| 路径 | `~/.claude/commands/skill-creator.md` |
+| Legacy Claude command 路径 | `~/.claude/commands/skill-creator.md` |
 | 触发 | `/skill-creator` |
 | 来源 | [anthropics/skills](https://github.com/anthropics/skills/tree/main/skills/skill-creator) |
 
@@ -264,6 +279,8 @@ xreach tweets @karpathy -n 20 --json
 ## 五、文件路径速查
 
 ```
+Legacy Claude 工具目录（仅供迁移参考）：
+
 ~/.claude/
 ├── commands/
 │   ├── source-import.md              # 视频导入 Skill
@@ -276,31 +293,29 @@ xreach tweets @karpathy -n 20 --json
     └── bilibili-cookies.txt          # B 站登录 Cookie
 
 Insight Agent 项目根/
-├── .claude/skills/
+├── .agents/skills/
 │   ├── research-methodology/         # researcher：研究技能包
 │   │   ├── SKILL.md
 │   │   ├── research-methodology.md
 │   │   ├── philosophical-research-methodology.md
 │   │   └── templates/
-│   ├── writing-guide/                # writer：写作技能包
+│   ├── content-designer/             # 内容设计技能包
 │   │   ├── SKILL.md
-│   │   ├── writing-guide.md
-│   │   ├── writing-methodology.md
+│   │   ├── writing-universal.md
+│   │   ├── writing-philosophical.md
+│   │   ├── visual-html.md
+│   │   ├── visual-pptx.md
 │   │   ├── examples/
 │   │   └── templates/
 │   ├── editorial-review/             # chief-editor：审核技能包
 │   │   ├── SKILL.md
 │   │   ├── editorial-review.md
 │   │   └── review-checklist.md
-│   └── ppt-generator/                # ppt-expert：PPT 技能包
-│       ├── SKILL.md
-│       └── ppt-generator.md
 ├── 洞察/
 │   ├── {项目名}/                     # 每个选题一个子目录
 │   │   ├── source/                   # 原始素材（视频字幕等）
 │   │   └── output/                   # 所有阶段产出文件
 │   │       ├── Research.md
-│   │       ├── Article-v1.md         # 写作产出，修改后递增版本号
 │   │       ├── Slides.md
 │   │       └── presentation.html
 │   └── ...

@@ -1,0 +1,38 @@
+[
+  {
+    "id": 1,
+    "name": "review-vibe-coding-research",
+    "prompt": "R1 阶段审核：审核 output/Research.md（Vibe Coding 研究报告）。检查 fact-check、覆盖面、来源质量，给出 APPROVE 或 REVISE 意见。",
+    "expected_output": "审核报告包含：APPROVE/REVISE 决定、P0/P1/P2 问题列表、Fact-check 验证结果",
+    "files": [
+      {
+        "path": "output/Research.md",
+        "source": "e:/Merry_projects/Insight-agent-main/Insight-agent-main/.agents/skills/research-methodology-workspace/iteration-1/vibe-coding-tech-research/without_skill/outputs/Research.md"
+      }
+    ]
+  },
+  {
+    "id": 2,
+    "name": "review-claude-agent-research",
+    "prompt": "R1 阶段审核：审核 output/Research.md（Claude Agent 生态研究）。检查数据覆盖、来源时效性、缺失角度，给出审核意见。",
+    "expected_output": "审核报告包含：APPROVE/REVISE 决定、具体问题标注、改进建议",
+    "files": [
+      {
+        "path": "output/Research.md",
+        "source": "e:/Merry_projects/Insight-agent-main/Insight-agent-main/.agents/skills/research-methodology-workspace/iteration-1/claude-agent-ecosystem-business/without_skill/outputs/Research.md"
+      }
+    ]
+  },
+  {
+    "id": 3,
+    "name": "review-deep-work-research",
+    "prompt": "R1 阶段审核：审核 output/Research.md（注意力经济与深度工作哲学研究）。这是哲学长文素材，需检查思想家引言、历史对比、实践路径的完整性。",
+    "expected_output": "审核报告包含：APPROVE/REVISE 决定、哲学深度评估、素材完整性检查",
+    "files": [
+      {
+        "path": "output/Research.md",
+        "source": "e:/Merry_projects/Insight-agent-main/Insight-agent-main/.agents/skills/research-methodology-workspace/iteration-1/deep-work-attention-economy-philosophical/without_skill/outputs/Research.md"
+      }
+    ]
+  }
+]

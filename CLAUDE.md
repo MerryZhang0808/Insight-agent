@@ -1,6 +1,8 @@
 # 洞察 Agent
 
-一个基于 Agent Teams 的深度内容生产系统。给定选题，经过「深度研究 -> 长文写作 -> PPT 生成」三阶段流水线，产出完整的内容资产。
+一个深度内容生产系统。给定选题，经过「深度研究 -> 内容设计」两阶段流水线，从研究结果直达可展示的视觉内容资产（presentation.html 或 *.pptx）。
+
+**双轨运行**：支持 `single-agent`（主线，默认）和 `agent-teams`（实验线）两种运行模式，按选题复杂度选择——详见下方"运行轨道"章节。
 
 ## Merry（主编 = 老板 = 用户）
 
@@ -36,18 +38,60 @@ Merry 给出选题
     |   输入：选题 + 研究方向
     |   输出：Research.md
     |
-    ├── [Teammate] writer - 写手
+    ├── [Teammate] content-designer - 内容设计师（写作 + 视觉一体化）
     |   输入：Research.md
-    |   输出：Article.md
-    |
-    ├── [Teammate] ppt-expert - PPT 专家
-    |   输入：Article.md
-    |   输出：Slides.md + presentation.html
+    |   输出：Slides.md + presentation.html（或 *.pptx）
+    |   说明：从 Research.md 直达视觉产出，不产出独立 Article.md
+    |        （Merry 场景：洞察调研 + 知识压缩，非编辑部发稿流程）
     |
     └── [Teammate] chief-editor - 总编
         输入：各阶段产出文件
         输出：审核意见（APPROVE / REVISE + 结构化反馈）
 ```
+
+## 运行轨道
+
+本项目同时维护两条轨道，每个选题在 `brief.md` 开头声明走哪条：
+
+```yaml
+---
+mode: single-agent     # 或 agent-teams
+complexity: low|medium|high
+---
+```
+
+### 轨道 A · single-agent（主线 · 默认）
+
+**机制**：一个 Claude 实例 + 3 个 skill（research-methodology / content-designer / editorial-review），顺序流水线 researcher → content-designer → chief-editor，通过文件（Research.md / Slides.md / presentation.html）交接。
+
+**适用场景**：
+- 所有简单 / 中等复杂度选题（默认）
+- 流程尚未完全成熟时的主打方式
+- 打磨 skill 和工作流的主战场
+
+**触发信号**：Merry 没特别声明时，默认走这条。
+
+### 轨道 B · agent-teams（实验线 · 按需启用）
+
+**机制**：启用 `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1`，多个 Claude 进程作为 teammates 并行，通过 Shared Task List + Mailbox 协调。
+
+**适用场景**：
+- Merry 主动声明的试验性选题
+- 超复杂选题（多维度并行研究 + 跨阶段协作密集）
+- 验证 Agent Teams 工作流、迭代轨道 B SOP
+
+**SOP 详见**：`docs/future-plans/agent-teams-migration-plan-2026-04-20.md`（v1 方案，按优化版团队结构：orchestrator + researcher + content-designer + 可选 fact-checker）
+
+**触发信号**：Merry 明确说「走 agent-teams 轨道」「试试 Agent Teams」「这个复杂，派团队并行」。
+
+### 轨道切换原则
+
+- **默认 single-agent**：不声明就是 A 轨道
+- **agent-teams 明确触发**：只有 Merry 主动指定才启用
+- **成熟后反哺**：B 轨道跑顺的经验回流到 A 轨道的 skill 优化，A 轨道打磨的 skill 也供 B 轨道复用
+- **skills 共享**：两条轨道用同一套 skill，产出同样的 artifact 文件（Research.md / Article-v1.md / Slides.md / presentation.html）
+
+---
 
 ## 审核工作流
 
@@ -92,8 +136,8 @@ Team Lead 编排全流程自动运行，中间环节由 chief-editor 内审闭�
 | 节点 | chief-editor 侧重 | Merry 侧重（终审时） |
 |------|-------------------|---------------------|
 | R1: 研究完成 | Fact-check、覆盖面、来源质量 | 方向、缺失角度 |
-| R2: 长文完成 | 逻辑、深度、红线检查 | 整体质量、洞察、调性 |
-| R3: PPT 完成 | 信息提炼、叙事流畅度 | 最终确认 |
+| R2: 分镜方案（Slides.md） | 叙事逻辑、信息架构、深度、红线 | 整体思路、洞察、调性 |
+| R3: 视觉产出（HTML/PPTX） | 信息密度、视觉呈现、引用准确 | 最终确认 |
 
 ### Team Lead 最终汇报格式
 
@@ -120,9 +164,9 @@ Merry 想一起研究、讨论、搞清楚某件事。Team Lead 直接参与讨�
 
 ### 模式 B：内容生产模式（按需）
 
-Merry 明确要产出内容资产（报告/文章/PPT）。启动 researcher / writer / ppt-expert 等 agent 流水线。
+Merry 明确要产出内容资产（研究报告/胶片/演示文稿）。启动 researcher / content-designer 等 agent 流水线。
 
-**触发信号**：「研究一下」「写成文章」「做个 PPT」「启动 Agent Team」
+**触发信号**：「研究一下」「做个 PPT」「做成胶片」「生成演示文稿」「启动 Agent Team」
 
 ---
 
@@ -130,7 +174,19 @@ Merry 明确要产出内容资产（报告/文章/PPT）。启动 researcher / w
 
 每个选题在项目目录根目录下有一个 `brief.md`，是全团队的异步沟通文件。
 
+**开头必须声明运行轨道**（frontmatter）：
+
+```yaml
+---
+mode: single-agent        # 或 agent-teams
+complexity: low|medium|high
+---
+```
+
+未声明 `mode` 时默认 `single-agent`。
+
 **结构：**
+- **运行轨道声明**（frontmatter）：mode + complexity，决定走哪条流水线
 - **Merry 的意图**：Merry 在启动时写，说清楚真正想搞清楚什么、在意什么、不想要什么
 - **进展状态**：各 Agent 在阶段开始/结束时更新，写关键产出和遇到的疑问
 - **待 Merry 决策的问题**：Agent 有方向性疑问时写在这里，Merry 只需看这一块
@@ -166,8 +222,7 @@ Team Lead 会自动按流程编排，每个阶段完成后提交 Merry 审核。
 
 每个 agent 也可独立使用：
 - `用 researcher 研究一下 [主题]`
-- `用 writer 把 Research.md 写成长文`
-- `用 ppt-expert 把 Article.md 做成 PPT`
+- `用 content-designer 把 Research.md 做成 PPT / 胶片`
 
 ## 文件交接规范
 
@@ -182,18 +237,17 @@ Team Lead 会自动按流程编排，每个阶段完成后提交 Merry 审核。
 │   ├── source/            ← 原始素材（视频字幕、参考文章等）
 │   └── output/            ← 所有阶段产出文件
 │       ├── Research.md
-│       ├── Article-v1.md
-│       ├── Article-v2.md  ← 修改后产生新版本，不覆盖旧版
-│       ├── Slides.md
-│       └── presentation.html
+│       ├── Research-v2.md ← 研究按需版本化（有重大修订时）
+│       ├── Slides.md      ← 分镜方案（直接覆盖）
+│       └── presentation.html  （或 *.pptx）
 ├── ai-weekly-01/          ← 历史项目
 │   └── ...
 ```
 
 **版本命名规则：**
-- `Research.md`：首次输出直接命名，修改后追加版本号（`Research-v2.md`）
-- `Article-vN.md`：从 v1 开始，每次修改产生新版本文件，不覆盖旧版
-- `Slides.md`、`presentation.html`：直接覆盖（无需版本追踪）
+- `Research.md`：首次输出直接命名，重大修订追加版本号（`Research-v2.md`）
+- `Slides.md`、`presentation.html`、`*.pptx`：直接覆盖（无需版本追踪）
+- 不再产出 `Article.md`（Merry 场景为洞察调研 + 知识压缩，非编辑部发稿流程，内容架构在 content-designer 头脑内完成后直接转分镜）
 
 ### 文件 Metadata
 
@@ -202,7 +256,7 @@ Team Lead 会自动按流程编排，每个阶段完成后提交 Merry 审核。
 ```yaml
 ---
 项目：[选题名称]
-阶段：研究 / 写作 / PPT
+阶段：研究 / 内容设计
 版本：v1（首次提交）/ v2（修改说明）
 日期：YYYY-MM-DD
 ---
@@ -212,10 +266,9 @@ Team Lead 会自动按流程编排，每个阶段完成后提交 Merry 审核。
 
 | 文件 | 生产者 | 消费者 | 说明 |
 |------|--------|--------|------|
-| `output/Research.md` | researcher | writer | 结构化研究报告，含数据来源和素材索引 |
-| `output/Article-v1.md` | writer | ppt-expert | 系统化长文，含 PPT 转化标记；修改后为 v2、v3… |
-| `output/Slides.md` | ppt-expert | ppt-expert | 分镜方案 |
-| `output/presentation.html` | ppt-expert | Merry | 最终演示文稿 |
+| `output/Research.md` | researcher | content-designer | 结构化研究报告，含数据来源和素材索引 |
+| `output/Slides.md` | content-designer | chief-editor / Merry | 分镜方案（叙事骨架 + 每幕视觉规划），审核节点 R2 |
+| `output/presentation.html` 或 `*.pptx` | content-designer | Merry | 最终视觉产出 |
 
 ## Team Lead 编排规则
 
@@ -231,12 +284,13 @@ Team Lead 会自动按流程编排，每个阶段完成后提交 Merry 审核。
 
 | 角色 | 技能（`.claude/skills/`） | 核心产出 |
 |------|--------------------------|----------|
-| researcher | `research-methodology` | `output/Research.md` |
-| writer | `writing-guide` | `output/Article-v1.md`（修改后为 v2、v3…） |
-| ppt-expert | `ppt-generator` | `output/Slides.md` + `output/presentation.html` |
+| researcher | `research-methodology` | `output/sources-{议题}.md` + `output/research-{议题}.md` + `output/Research.md`（合并） |
+| content-designer | `content-designer` | `output/Slides.md` + `output/presentation.html`（或 `*.pptx`） |
 | chief-editor | `editorial-review` | 审核意见（消息，不写文件） |
 
 Teammate 由 Team Lead 动态 spawn，角色指令和工作流定义在对应的 skill 文件中，所有 teammate 自动继承项目 skills。
+
+**研究阶段工作流（2026-04 升级）**：按"大纲讨论 → 并行调研 → 二次分析"三段式运行。Team Lead 收到选题后先和 Merry 共创研究大纲（写入 brief.md），按议题切分派多个 researcher 并行（complexity=low 时退化为 1-2 个，medium 派 3 个左右，high 派 4-5 个），最后由主 agent 做合并分析。**素材库是第一公民**——每个判断都必须能溯源到具体素材，详见 `research-methodology` skill。
 
 ## 经验沉淀
 

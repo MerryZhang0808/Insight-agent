@@ -1,0 +1,4 @@
+interface:
+  display_name: "逐页 HTML 创作"
+  short_description: "逐页生成、讨论并沉淀 HTML 页面经验"
+  default_prompt: "Use $page-by-page-html to create one HTML page at a time, review it with Merry, and capture lessons after each page."

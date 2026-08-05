@@ -1,0 +1,101 @@
+[
+  {
+    "id": 1,
+    "name": "vibe-coding-tech-research",
+    "prompt": "我想研究一下 Vibe Coding 这个概念，就是 Andrej Karpathy 最近在 No Priors 播客里提到的那个。我看了一些讨论，好像是说 AI 帮程序员写代码，但又不完全是 Copilot 那种补全，更像是一种新的编程范式？我想搞清楚它到底是什么、和现有的 AI 编程工具有什么区别、为什么 Karpathy 觉得这是个重要趋势。",
+    "expected_output": "产出 output/Research.md，使用通用研究模式，包含：Vibe Coding 定义、与现有工具对比、Karpathy 的观点、趋势分析，所有数据标注来源和时间",
+    "files": [],
+    "assertions": [
+      {
+        "name": "Research.md 文件已创建",
+        "check": "文件 outputs/Research.md 存在"
+      },
+      {
+        "name": "包含 Vibe Coding 核心定义",
+        "check": "内容包含对 Vibe Coding 概念的明确定义或解释"
+      },
+      {
+        "name": "包含工具对比分析",
+        "check": "内容包含 Vibe Coding 与 Copilot 或其他 AI 编程工具的对比"
+      },
+      {
+        "name": "包含 Karpathy 观点",
+        "check": "内容提及 Andrej Karpathy 的观点或 No Priors 播客"
+      },
+      {
+        "name": "数据有来源标注",
+        "check": "至少 3 个数据点使用格式「来源：XXX，YYYY-MM」或类似标注"
+      },
+      {
+        "name": "内容深度足够",
+        "check": "Research.md 字数 >= 2000"
+      }
+    ]
+  },
+  {
+    "id": 2,
+    "name": "claude-agent-ecosystem-business",
+    "prompt": "帮我研究一下 Claude Agent 生态系统的现状和趋势。我注意到最近有很多基于 Claude 的 agent 工具出现，比如 Claude Code、MCP 协议、还有各种 agent frameworks。我想了解这个生态是怎么发展起来的、主要玩家有哪些、商业模式是什么样的、以及未来可能的方向。重点关注 2024-2025 年的最新动态。",
+    "expected_output": "产出 output/Research.md，使用通用研究模式，包含：生态发展历史、主要工具/框架、商业模式分析、2024-2025 最新动态、未来趋势，所有数据标注来源和时间",
+    "files": [],
+    "assertions": [
+      {
+        "name": "Research.md 文件已创建",
+        "check": "文件 outputs/Research.md 存在"
+      },
+      {
+        "name": "包含生态发展历史",
+        "check": "内容包含 Claude Agent 生态的发展历程或时间线"
+      },
+      {
+        "name": "覆盖关键工具和框架",
+        "check": "内容提及 Claude Code、MCP 协议或其他主要 agent 工具/框架"
+      },
+      {
+        "name": "时间范围符合要求",
+        "check": "包含 2024 或 2025 年的数据或动态"
+      },
+      {
+        "name": "数据有来源标注",
+        "check": "至少 3 个数据点使用格式「来源：XXX，YYYY-MM」或类似标注"
+      },
+      {
+        "name": "内容深度足够",
+        "check": "Research.md 字数 >= 2000"
+      }
+    ]
+  },
+  {
+    "id": 3,
+    "name": "deep-work-attention-economy-philosophical",
+    "prompt": "我想写一篇关于'注意力经济时代的深度工作'的文章。核心问题是：在这个到处都是干扰、算法都在抢夺注意力的时代，为什么深度工作反而变得更重要了？这不只是生产力技巧，而是关于人怎么在这个环境里保持自主性和创造力。我需要哲学层面的思考、历史对比（比如工业革命时期的专注vs现在）、还有实践路径。帮我收集素材。",
+    "expected_output": "产出 output/Research.md，使用哲学长文模式，包含：哲学/历史背景、思想家引言、类比素材、实践案例、矛盾/反面观点、认知科学证据、行动路径，使用 templates/research-brief-template.md 格式",
+    "files": [],
+    "assertions": [
+      {
+        "name": "Research.md 文件已创建",
+        "check": "文件 outputs/Research.md 存在"
+      },
+      {
+        "name": "包含哲学/历史背景",
+        "check": "内容包含哲学视角或历史对比（如工业革命时期）"
+      },
+      {
+        "name": "包含思想家引言",
+        "check": "内容包含哲学家、思想家的观点或引言"
+      },
+      {
+        "name": "包含实践路径",
+        "check": "内容包含可执行的行动建议或实践方法"
+      },
+      {
+        "name": "数据有来源标注",
+        "check": "至少 3 个数据点使用格式「来源：XXX，YYYY-MM」或类似标注"
+      },
+      {
+        "name": "内容深度足够（哲学长文）",
+        "check": "Research.md 字数 >= 3000"
+      }
+    ]
+  }
+]
