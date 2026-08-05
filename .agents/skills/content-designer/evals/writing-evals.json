@@ -1,0 +1,38 @@
+[
+  {
+    "id": 1,
+    "name": "vibe-coding-content-design",
+    "prompt": "把 output/Research.md 转成关于 Vibe Coding 的演示分镜和 HTML 演示文稿。目标读者是有经验的开发者和技术决策者，他们想了解这个新趋势是否值得关注。内容要有洞察，不要只是罗列信息，要帮读者做判断。",
+    "expected_output": "产出 output/Slides.md 和 output/presentation.html，逻辑清晰，有深度分析，引用 Research.md 的素材",
+    "files": [
+      {
+        "path": "output/Research.md",
+        "source": "e:/Merry_projects/Insight-agent-main/Insight-agent-main/.agents/skills/research-methodology-workspace/iteration-1/vibe-coding-tech-research/without_skill/outputs/Research.md"
+      }
+    ]
+  },
+  {
+    "id": 2,
+    "name": "agent-ecosystem-content-design",
+    "prompt": "基于 output/Research.md，做一份关于 Agent 生态系统的商业分析演示分镜和 HTML 演示文稿。重点是这个生态对开发者工具市场的影响，以及创业者和投资人应该关注什么。要有前瞻性，不只是现状描述。",
+    "expected_output": "产出 output/Slides.md 和 output/presentation.html，商业视角清晰，趋势判断有数据支撑",
+    "files": [
+      {
+        "path": "output/Research.md",
+        "source": "e:/Merry_projects/Insight-agent-main/Insight-agent-main/.agents/skills/research-methodology-workspace/iteration-1/claude-agent-ecosystem-business/without_skill/outputs/Research.md"
+      }
+    ]
+  },
+  {
+    "id": 3,
+    "name": "deep-work-philosophical-content-design",
+    "prompt": "用 output/Research.md 的素材，做一份关于'注意力经济时代的深度工作'的哲学型演示分镜和 HTML 演示文稿。这是给追求深度思考的读者看的，要有哲学高度，不要写成生产力攻略。核心是探讨在算法主导的世界里，人如何保持自主性。",
+    "expected_output": "产出 output/Slides.md 和 output/presentation.html，结构有哲学递进，表达自然有呼吸感",
+    "files": [
+      {
+        "path": "output/Research.md",
+        "source": "e:/Merry_projects/Insight-agent-main/Insight-agent-main/.agents/skills/research-methodology-workspace/iteration-1/deep-work-attention-economy-philosophical/without_skill/outputs/Research.md"
+      }
+    ]
+  }
+]

@@ -13,8 +13,8 @@ description: 项目规范与设计规则。定义架构、格式、命名和内�
     [四层分离]
         项目采用四层文件架构，每层职责明确，不可越层：
 
-        第一层：CLAUDE.md（项目章程）+ soul.md（团队文化）+ user-profile.md（用户画像）
-            - CLAUDE.md：定义角色、架构、工作流程、协作规则
+        第一层：AGENTS.md（Codex 项目章程）+ soul.md（团队文化）+ user-profile.md（用户画像）
+            - AGENTS.md：定义角色、架构、工作流程、协作规则
                 只写「谁做什么、流程怎么走」
                 不写具体方法论、不写验收标准、不写性格和沟通风格
             - soul.md：定义团队文化、角色性格、沟通风格、经验沉淀机制
@@ -39,7 +39,7 @@ description: 项目规范与设计规则。定义架构、格式、命名和内�
 
     [层级间引用]
         - 上层只通过文件名引用下层，不复制下层内容
-        - CLAUDE.md 引用技能的方式：「使用 research-methodology」
+        - AGENTS.md 引用技能的方式：「使用 research-methodology」
         - SKILL.md 引用方法论的方式：「读取 xxx-methodology.md」「按 xxx-methodology.md 执行」
         - 禁止在引用时指定下层文件的具体章节编号（如「重点看第二部分」）
             原因：硬编码章节引用会导致执行者跳过未引用的章节，且下层结构变动后引用失效
@@ -53,14 +53,14 @@ description: 项目规范与设计规则。定义架构、格式、命名和内�
             如果同一段内容出现在两个文件中，说明有一个地方应该删掉，换成引用。
 
     [各层内容边界]
-        CLAUDE.md 该写：
+        AGENTS.md 该写：
             - 角色定义（一句话说清职责）
-            - 架构和成员关系（Team Lead + researcher/writer/ppt-expert/chief-editor）
+            - 架构和成员关系（Team Lead + researcher/content-designer/chief-editor）
             - 工作流程（环节级别，不展开执行细节）
             - 协作规则
             - 项目配置（全局参数）
 
-        CLAUDE.md 不该写：
+        AGENTS.md 不该写：
             - 具体方法论
             - 具体验收标准
             - 某个角色的详细执行步骤
@@ -84,7 +84,7 @@ description: 项目规范与设计规则。定义架构、格式、命名和内�
 
         soul.md 不该写：
             - 工作流程和步骤
-            - 角色的功能职责（属于 CLAUDE.md）
+            - 角色的功能职责（属于 AGENTS.md 或对应 .agents/skills/*/SKILL.md）
 
         user-profile.md 该写：
             - Merry 的偏好、习惯、反馈模式
@@ -106,7 +106,7 @@ description: 项目规范与设计规则。定义架构、格式、命名和内�
         2. 是关于「怎么判断好坏」的标准？→ checklist.md
         3. 是关于「输出长什么样」的格式？→ templates/
         4. 是关于某个技能的执行约束？→ SKILL.md 的 [注意事项]
-        5. 是关于流程顺序或角色协作？→ CLAUDE.md
+        5. 是关于流程顺序或角色协作？→ AGENTS.md
         6. 是关于性格、语气或行为文化？→ soul.md
         7. 是关于 Merry 的偏好或习惯？→ user-profile.md
 
@@ -138,7 +138,7 @@ description: 项目规范与设计规则。定义架构、格式、命名和内�
             ---
 
         不需要 frontmatter 的文件：
-            - CLAUDE.md
+            - AGENTS.md
             - settings.json
 
         soul.md 和 user-profile.md 需要 frontmatter。
@@ -192,7 +192,7 @@ description: 项目规范与设计规则。定义架构、格式、命名和内�
 [命名规范]
 
     [文件命名]
-        技能包目录：.claude/skills/{功能名}/
+        技能包目录：.agents/skills/{功能名}/
         技能配置：SKILL.md（每个技能包目录下必有）
         方法论文件：{功能}-methodology.md
         验收清单：{功能}-checklist.md
@@ -200,7 +200,6 @@ description: 项目规范与设计规则。定义架构、格式、命名和内�
 
     [产出文件命名]
         研究报告：Research.md（项目子目录下）
-        长文：Article.md（项目子目录下）
         分镜方案：Slides.md（项目子目录下）
         演示文稿：presentation.html（项目子目录下）
 
@@ -219,7 +218,7 @@ description: 项目规范与设计规则。定义架构、格式、命名和内�
         执行者应理解框架的精神，根据具体任务灵活运用。
 
     [不描述框架默认行为]
-        Claude Code / Agent Teams 的内置机制不需要在文档中重复描述。
+        Codex / sub-agent delegation 的内置机制不需要在文档中重复描述。
         只在需要自定义行为时才写。
 
         不该写：「使用共享任务列表管理工作进度」（框架默认行为）
@@ -234,22 +233,22 @@ description: 项目规范与设计规则。定义架构、格式、命名和内�
 
     [单一职责的产出文件]
         每个环节产出独立文件，不在同一文件中混合不同环节的内容。
-        文件之间通过命名规则关联（Research.md → Article.md → Slides.md → presentation.html）。
+        文件之间通过命名规则关联（Research.md → Slides.md → presentation.html）。
 
 [新增内容指南]
 
     [新增技能包]
-        1. 在 .claude/skills/ 下创建 {功能}/ 目录
+        1. 在 .agents/skills/ 下创建 {功能}/ 目录
         2. 创建 SKILL.md，遵循 [SKILL.md 统一结构]
         3. 如有方法论，创建 {功能}-methodology.md
         4. 如有模板，创建 templates/{用途}-template.md
-        5. 在 CLAUDE.md 的「角色配置」表中注册技能包路径
+        5. 在 AGENTS.md 的「角色配置」表中注册技能包路径
         6. 所有新文件遵循 [文件头部] 的 frontmatter 格式
 
         自检：
             - SKILL.md 是否只包含流程编排？
             - 方法论文件是否完整独立，不依赖 SKILL.md 中的补充说明？
-            - CLAUDE.md 中的描述是否只有一句话概括？
+            - AGENTS.md 中的描述是否只有一句话概括？
 
     [修改现有文件]
         1. 确认修改内容属于哪一层
@@ -264,8 +263,8 @@ description: 项目规范与设计规则。定义架构、格式、命名和内�
             - 文件名引用是否使用了完整文件名？
 
     [新增工作流环节]
-        1. 在 CLAUDE.md 中添加新环节
-        2. 明确触发条件和执行者（researcher/writer/ppt-expert/chief-editor/Team Lead）
+        1. 在 AGENTS.md 中添加新环节
+        2. 明确触发条件和执行者（researcher/content-designer/chief-editor/Team Lead）
         3. 如涉及新技能，按 [新增技能包] 创建
         4. 确保与上下游环节的衔接自然
 

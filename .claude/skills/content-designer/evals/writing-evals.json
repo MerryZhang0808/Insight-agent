@@ -1,0 +1,38 @@
+[
+  {
+    "id": 1,
+    "name": "vibe-coding-article",
+    "prompt": "把 output/Research.md 写成一篇关于 Vibe Coding 的深度文章。目标读者是有经验的开发者和技术决策者，他们想了解这个新趋势是否值得关注。文章要有洞察，不要只是罗列信息，要帮读者做判断。",
+    "expected_output": "产出 output/Article-v1.md，5000-8000字，逻辑清晰，有深度分析，引用 Research.md 的素材",
+    "files": [
+      {
+        "path": "output/Research.md",
+        "source": "e:/Merry_projects/Insight-agent-main/Insight-agent-main/.claude/skills/research-methodology-workspace/iteration-1/vibe-coding-tech-research/without_skill/outputs/Research.md"
+      }
+    ]
+  },
+  {
+    "id": 2,
+    "name": "claude-agent-ecosystem-article",
+    "prompt": "基于 output/Research.md，写一篇关于 Claude Agent 生态系统的商业分析文章。重点是这个生态对开发者工具市场的影响，以及创业者和投资人应该关注什么。要有前瞻性，不只是现状描述。",
+    "expected_output": "产出 output/Article-v1.md，5000-8000字，商业视角，趋势预测，引用数据支撑",
+    "files": [
+      {
+        "path": "output/Research.md",
+        "source": "e:/Merry_projects/Insight-agent-main/Insight-agent-main/.claude/skills/research-methodology-workspace/iteration-1/claude-agent-ecosystem-business/without_skill/outputs/Research.md"
+      }
+    ]
+  },
+  {
+    "id": 3,
+    "name": "deep-work-philosophical-article",
+    "prompt": "用 output/Research.md 的素材，写一篇关于'注意力经济时代的深度工作'的哲学长文。这是给追求深度思考的读者看的，要有哲学高度，不要写成生产力攻略。核心是探讨在算法主导的世界里，人如何保持自主性。",
+    "expected_output": "产出 output/Article-v1.md，5000-8000字，罗马数字章节结构，哲学深度，有呼吸感",
+    "files": [
+      {
+        "path": "output/Research.md",
+        "source": "e:/Merry_projects/Insight-agent-main/Insight-agent-main/.claude/skills/research-methodology-workspace/iteration-1/deep-work-attention-economy-philosophical/without_skill/outputs/Research.md"
+      }
+    ]
+  }
+]

@@ -1,0 +1,16 @@
+[
+  {
+    "id": 1,
+    "name": "vibe-coding-ppt",
+    "prompt": "把 output/Article-v1.md 做成 PPT 演示文稿。用途是技术分享会，受众是开发者。要求视觉清晰、逻辑流畅，暗色科技风格。",
+    "expected_output": "产出 output/Slides.md（分镜方案）和 output/presentation.html（自包含HTML）",
+    "files": []
+  },
+  {
+    "id": 2,
+    "name": "claude-agent-ppt",
+    "prompt": "基于 output/Article-v1.md 生成商业分析类 PPT。给投资人和创业者看的，重点是数据和趋势。",
+    "expected_output": "产出 output/Slides.md 和 output/presentation.html，数据可视化清晰",
+    "files": []
+  }
+]
